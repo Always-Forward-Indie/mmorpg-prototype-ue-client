@@ -22,19 +22,19 @@ void UQuestJournalWidget::ShowQuestDetail(int32 QuestId)
 
     if (Quest_Title_Text)
     {
-        FText TitleText;
+        FText ResolvedTitle;
         if (LocSys && !Data.clientQuestKey.IsEmpty())
         {
-            TitleText = LocSys->GetQuestDisplayName(Data.clientQuestKey);
+            ResolvedTitle = LocSys->GetQuestDisplayName(Data.clientQuestKey);
         }
         else
         {
             const FString Key = Data.clientQuestKey.IsEmpty()
                 ? FString::Printf(TEXT("Quest #%d"), QuestId)
                 : Data.clientQuestKey;
-            TitleText = FText::FromString(Key);
+            ResolvedTitle = FText::FromString(Key);
         }
-        Quest_Title_Text->SetText(TitleText);
+        Quest_Title_Text->SetText(ResolvedTitle);
     }
 
     if (Quest_State_Text)

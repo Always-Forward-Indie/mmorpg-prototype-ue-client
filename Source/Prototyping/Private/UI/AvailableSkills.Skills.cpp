@@ -83,7 +83,6 @@ void UAvailableSkillsWidget::ShowWidget()
 void UAvailableSkillsWidget::HideWidget()
 {
     bIsVisible = false;
-    bDragging = false;
     bIsSkillDragInProgress = false;
     SetVisibility(ESlateVisibility::Collapsed);
     

@@ -70,8 +70,6 @@ void UInventoryWidget::NativeConstruct()
 		SetPositionInViewport(BottomRight, false);
 	}
 
-	//CurrentViewportPosition = FVector2D::ZeroVector;
-
 
 	// Bind close button event
 	if (CloseButton)

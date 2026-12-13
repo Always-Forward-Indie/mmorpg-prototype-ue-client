@@ -21,7 +21,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "UI/AudioSettingsWidget.h"
 #include "UI/GraphicsSettingsWidget.h"
 #include "UI/LanguageSettingsWidget.h"
@@ -47,8 +47,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSettingsWindowClosed);
  * UW_SettingsWidget
  *
  * Tabbed settings window. Intended for use on the login screen but
- * can be reused in-game. Inherits UFocusableWindowWidget so UIManager
- * can bring it to front if needed.
+ * can be reused in-game. Frame (UWindowFrameWidget) owns focus/drag.
  *
  * Blueprint layout:
  *
@@ -67,12 +66,13 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSettingsWindowClosed);
  *   OnTabChanged (BlueprintNativeEvent) → BP updates tab button visual states.
  */
 UCLASS(BlueprintType, Blueprintable)
-class PROTOTYPING_API UW_SettingsWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UW_SettingsWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
 public:
     virtual void NativeConstruct() override;
+    virtual void NativeDestruct() override;
 
     // ── Public API ────────────────────────────────────────────────────────
 

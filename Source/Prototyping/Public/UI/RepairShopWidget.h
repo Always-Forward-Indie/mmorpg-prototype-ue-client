@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
@@ -38,7 +37,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRepairShopVisibilityChanged, bool
  *   Row_Repair_Btn    UButton
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class PROTOTYPING_API URepairShopWidget : public UFocusableWindowWidget
+class PROTOTYPING_API URepairShopWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -75,10 +74,6 @@ public:
 protected:
     virtual void NativeConstruct() override;
     virtual void NativeDestruct() override;
-    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
 
     UFUNCTION() void HandleRepairShopOpened(const FRepairShopData& ShopData);
     UFUNCTION() void HandleRepairItemResult(const FRepairItemResultData& Result);
@@ -92,8 +87,6 @@ protected:
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget))         UButton*    Repair_All_Btn   = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UTextBlock* Player_Gold_Text = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UTextBlock* Status_Text      = nullptr;
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*    Close_Button     = nullptr;
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UWidget*    DragHandle       = nullptr;
 
 private:
     UPROPERTY() URepairManager*   RepairManager   = nullptr;
@@ -106,10 +99,6 @@ private:
     void ShowStatus(const FText& Msg, EShopStatusSeverity Severity = EShopStatusSeverity::Info);
     void UpdateGoldText();
     FText GetVendorErrorText(const FString& ErrorCode) const;
-
-    bool      bDragging = false;
-    FVector2D DragOffset = FVector2D::ZeroVector;
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 
     UFUNCTION()
     void HandleLocaleChanged(const FString& NewLocale);

@@ -1,4 +1,5 @@
 #include "UI/SkillShopWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "Prototyping.h"
 #include "Audio/AudioManager.h"
 #include "Services/LocalizationSubsystem.h"
@@ -41,10 +42,12 @@ void USkillShopRowBinding::HandleClicked()
 
 void USkillShopWidget::NativeConstruct()
 {
+    WindowId = TEXT("SkillShop");
+    WindowKind = EWindowKind::Modeless;
     Super::NativeConstruct();
 
-    if (Close_Button)
-        Close_Button->OnClicked.AddDynamic(this, &USkillShopWidget::HandleCloseButtonClicked);
+    if (CloseButton)
+        CloseButton->OnClicked.AddDynamic(this, &USkillShopWidget::HandleCloseButtonClicked);
 
     if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
     {
@@ -54,13 +57,21 @@ void USkillShopWidget::NativeConstruct()
         const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
         ForceLayoutPrepass();
         const FVector2D Size = GetDesiredSize();
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
 
     SetVisibility(ESlateVisibility::Collapsed);
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
 }
 
 void USkillShopWidget::BindToSkillShopManager(USkillShopManager* InManager)
@@ -357,68 +368,16 @@ void USkillShopWidget::ClearStatus()
 }
 
 // ---------------------------------------------------------------------------
-// Drag support (mirrors RepairShopWidget pattern)
-// ---------------------------------------------------------------------------
-
-FReply USkillShopWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+void USkillShopWidget::NativeDestruct()
 {
-    if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
     {
-        bool bShouldDrag = !DragHandle;
-        if (DragHandle)
+        if (UWindowManager* WM = GI->GetWindowManager())
         {
-            const FGeometry G = DragHandle->GetCachedGeometry();
-            const FVector2D L = G.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
-            const FVector2D S = G.GetLocalSize();
-            bShouldDrag = (L.X >= 0 && L.X <= S.X && L.Y >= 0 && L.Y <= S.Y);
-        }
-        if (bShouldDrag)
-        {
-            const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-            DragOffset = InMouseEvent.GetScreenSpacePosition() / Scale - CurrentViewportPosition;
-            bDragging  = true;
-            if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-                return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
+            WM->UnregisterWindow(this);
         }
     }
-    return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
-}
-
-FReply USkillShopWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && bDragging)
-    {
-        bDragging = false;
-        return FReply::Handled().ReleaseMouseCapture();
-    }
-    return Super::NativeOnMouseButtonUp(InGeometry, InMouseEvent);
-}
-
-FReply USkillShopWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (bDragging)
-    {
-        UpdateWindowDragPosition(InMouseEvent.GetScreenSpacePosition());
-        return FReply::Handled();
-    }
-    return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
-}
-
-void USkillShopWidget::UpdateWindowDragPosition(const FVector2D& ScreenCursorPos)
-{
-    APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-    if (!PC) return;
-    int32 W = 0, H = 0;
-    PC->GetViewportSize(W, H);
-    const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-    const FVector2D VP = FVector2D(W, H) / Scale;
-    FVector2D Size = GetDesiredSize();
-    if (Size.IsZero()) Size = FVector2D(400.f, 500.f);
-    FVector2D Pos = ScreenCursorPos / Scale - DragOffset;
-    Pos.X = FMath::Clamp(Pos.X, 0.f, FMath::Max(0.f, VP.X - Size.X));
-    Pos.Y = FMath::Clamp(Pos.Y, 0.f, FMath::Max(0.f, VP.Y - Size.Y));
-    CurrentViewportPosition = Pos;
-    SetPositionInViewport(Pos, false);
+    Super::NativeDestruct();
 }
 
 #undef LOCTEXT_NAMESPACE

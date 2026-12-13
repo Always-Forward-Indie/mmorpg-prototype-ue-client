@@ -1,4 +1,6 @@
 #include "UI/PlayerStatsWidget.h"
+#include "UI/Window/WindowManager.h"
+#include "MyGameInstance.h"
 #include "Prototyping.h"
 #include "Gameplay/Player/PlayerStatsManager.h"
 #include "Gameplay/Player/TitleManager.h"
@@ -19,10 +21,12 @@
 
 void UPlayerStatsWidget::NativeConstruct()
 {
+    WindowId = TEXT("PlayerStats");
+    WindowKind = EWindowKind::Modeless;
     Super::NativeConstruct();
 
-    if (Close_Button)
-        Close_Button->OnClicked.AddDynamic(this, &UPlayerStatsWidget::HandleCloseButtonClicked);
+    if (CloseButton)
+        CloseButton->OnClicked.AddDynamic(this, &UPlayerStatsWidget::HandleCloseButtonClicked);
 
     // Diagnostic: log which optional bindings are resolved (helps catch missing Blueprint widgets)
     UE_LOG(LogGameplay, Log, TEXT("PlayerStatsWidget bindings: SP_Text=%s  Effects_Box=%s  Attributes_Box=%s  Mastery_ScrollBox=%s  CharacterName_Text=%s  EquippedTitle_Text=%s"),
@@ -43,13 +47,21 @@ void UPlayerStatsWidget::NativeConstruct()
         const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
         ForceLayoutPrepass();
         const FVector2D Size = GetDesiredSize();
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
 
     SetVisibility(ESlateVisibility::Collapsed);
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
 
     if (UGameInstance* GI = GetGameInstance())
     {
@@ -62,6 +74,13 @@ void UPlayerStatsWidget::NativeConstruct()
 
 void UPlayerStatsWidget::NativeDestruct()
 {
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
     if (StatsManager)
         StatsManager->OnStatsUpdated.RemoveDynamic(this, &UPlayerStatsWidget::HandleStatsUpdated);
     if (TitleManager)

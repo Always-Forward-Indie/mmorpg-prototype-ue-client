@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Components/ScrollBox.h"
 #include "Components/WrapBox.h"
 #include "Components/TextBlock.h"
@@ -21,7 +21,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHarvestLootVisibilityChanged, boo
  * Widget to display harvestable loot items with drag support and tooltips
  */
 UCLASS()
-class PROTOTYPING_API UHarvestLootWidget : public UUserWidget
+class PROTOTYPING_API UHarvestLootWidget : public UWindowFrameWidget
 {
 	GENERATED_BODY()
 
@@ -69,13 +69,11 @@ protected:
 	virtual void NativeDestruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
-	// Drag functionality
+	// Frame drag/focus/resize live in UWindowFrameWidget. These overrides keep
+	// loot-only behavior (tooltip hide) and delegate the gesture to Super first.
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-
-	// Handle window dragging
-	void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
 
 	// Button click handlers
 	UFUNCTION()
@@ -113,10 +111,6 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UButton* Button_Close;
 
-	// Drag handle for moving the window
-	UPROPERTY(meta = (BindWidgetOptional))
-	UHorizontalBox* DragHandle;
-
 	// Widget class for individual loot items
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings")
 	TSubclassOf<UHarvestLootItemWidget> LootItemWidgetClass;
@@ -151,12 +145,6 @@ private:
 
 	// Reference to HarvestManager
 	UHarvestManager* HarvestManager;
-
-	// Dragging state
-	bool bDragging = false;
-	FVector2D DragOffset = FVector2D::ZeroVector;
-	FMargin DragPadding = FMargin(8.f);
-	FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 
 	// Tooltip state
 	int32 HoveredItemId = -1;

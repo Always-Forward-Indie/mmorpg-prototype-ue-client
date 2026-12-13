@@ -11,7 +11,7 @@
 #include "UI/EquipmentSlotWidget.h"
 #include "UI/ItemTooltipWidget.h"
 #include "UI/ItemActionMenuWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "EquipmentWidget.generated.h"
 
 class UEquipmentManager;
@@ -54,7 +54,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnEquipSlotUnequipRequested, const 
  *   TooltipWidget    UItemTooltipWidget
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class PROTOTYPING_API UEquipmentWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UEquipmentWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -132,8 +132,6 @@ protected:
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) UEquipmentSlotWidget* Slot_OffHand  = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) UEquipmentSlotWidget* Slot_Cloak    = nullptr;
 
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*              Close_Button  = nullptr;
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UWidget*              DragHandle    = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UItemTooltipWidget*   EquipTooltipWidget = nullptr;
 
     /** Runtime context menu instance (created from EquipContextMenuWidgetClass). */
@@ -145,7 +143,6 @@ protected:
 
 private:
     void InitializeSlots();
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
     void BindSlotDelegates(UEquipmentSlotWidget* Slot);
     void ShowTooltipForSlot(const FString& SlotSlug);
 
@@ -160,9 +157,5 @@ private:
     UPROPERTY() UInventoryManager* InventoryManager = nullptr;
 
     FEquipmentStateData CachedState;
-
-    bool      bDragging             = false;
-    FVector2D DragOffset            = FVector2D::ZeroVector;
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 };
 

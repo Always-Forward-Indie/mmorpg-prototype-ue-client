@@ -1,4 +1,5 @@
 #include "UI/BestiaryEntryWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "Prototyping.h"
 #include "UI/BestiaryEntryWidget.h"
 #include "UI/BestiaryTierRowWidget.h"
@@ -19,10 +20,12 @@
 
 void UBestiaryEntryWidget::NativeConstruct()
 {
+    WindowId = TEXT("BestiaryEntry");
+    WindowKind = EWindowKind::Modeless;
     Super::NativeConstruct();
 
-    if (Close_Button)
-        Close_Button->OnClicked.AddDynamic(this, &UBestiaryEntryWidget::HandleCloseClicked);
+    if (CloseButton)
+        CloseButton->OnClicked.AddDynamic(this, &UBestiaryEntryWidget::HandleCloseClicked);
 
     if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
     {
@@ -43,16 +46,31 @@ void UBestiaryEntryWidget::NativeConstruct()
             const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
             ForceLayoutPrepass();
             const FVector2D Size = GetDesiredSize();
-            CurrentViewportPosition = FVector2D(
+            const FVector2D Centered(
                 FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
                 FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-            SetPositionInViewport(CurrentViewportPosition, false);
+            SetPositionInViewport(Centered, false);
+        }
+    }
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
         }
     }
 }
 
 void UBestiaryEntryWidget::NativeDestruct()
 {
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
     if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
     {
         if (ULocalizationSubsystem* LocSys = GI->GetSubsystem<ULocalizationSubsystem>())
@@ -184,71 +202,21 @@ void UBestiaryEntryWidget::BuildTierRow(const FBestiaryTierStruct& Tier)
 
 FReply UBestiaryEntryWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-    if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-    {
-        // Embedded widgets are dragged by their parent — do not handle independently
-        if (GetParent()) return FReply::Unhandled();
-
-        bool bShouldDrag = !DragHandle;
-        if (DragHandle)
-        {
-            const FGeometry G = DragHandle->GetCachedGeometry();
-            const FVector2D L = G.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
-            const FVector2D S = G.GetLocalSize();
-            bShouldDrag = (L.X >= 0 && L.X <= S.X && L.Y >= 0 && L.Y <= S.Y);
-        }
-        if (bShouldDrag)
-        {
-            const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-            DragOffset = InMouseEvent.GetScreenSpacePosition() / Scale - CurrentViewportPosition;
-            bDragging  = true;
-            if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-                return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
-            return FReply::Handled();
-        }
-    }
-    return FReply::Unhandled();
+    // Embedded widgets are dragged by their parent — do not handle independently.
+    if (GetParent()) return FReply::Unhandled();
+    return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
 }
 
 FReply UBestiaryEntryWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
     if (GetParent()) return FReply::Unhandled();
-    if (bDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-    {
-        bDragging = false;
-        if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-            return FReply::Handled().ReleaseMouseCapture();
-        return FReply::Handled();
-    }
-    return FReply::Unhandled();
+    return Super::NativeOnMouseButtonUp(InGeometry, InMouseEvent);
 }
 
 FReply UBestiaryEntryWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
     if (GetParent()) return FReply::Unhandled();
-    if (bDragging)
-    {
-        UpdateWindowDragPosition(InMouseEvent.GetScreenSpacePosition());
-        return FReply::Handled();
-    }
-    return FReply::Unhandled();
-}
-
-void UBestiaryEntryWidget::UpdateWindowDragPosition(const FVector2D& ScreenCursorPos)
-{
-    APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-    if (!PC) return;
-    int32 W = 0, H = 0;
-    PC->GetViewportSize(W, H);
-    const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-    const FVector2D VP = FVector2D(W, H) / Scale;
-    FVector2D Size = GetDesiredSize();
-    if (Size.IsZero()) Size = FVector2D(600, 600);
-    FVector2D Pos = ScreenCursorPos / Scale - DragOffset;
-    Pos.X = FMath::Clamp(Pos.X, 0.f, FMath::Max(0.f, VP.X - Size.X));
-    Pos.Y = FMath::Clamp(Pos.Y, 0.f, FMath::Max(0.f, VP.Y - Size.Y));
-    CurrentViewportPosition = Pos;
-    SetPositionInViewport(Pos, false);
+    return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
 }
 
 void UBestiaryEntryWidget::HandleLocaleChanged(const FString& NewLocale)

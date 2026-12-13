@@ -1,4 +1,5 @@
 #include "UI/TradeWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "Prototyping.h"
 #include "Gameplay/Trade/TradeManager.h"
 #include "Gameplay/Players/BasicPlayer.h"
@@ -26,11 +27,13 @@
 
 void UTradeWidget::NativeConstruct()
 {
+    WindowId = TEXT("Trade");
+    WindowKind = EWindowKind::Modal;
     Super::NativeConstruct();
 
     if (Confirm_Btn)        Confirm_Btn       ->OnClicked.AddDynamic(this, &UTradeWidget::HandleConfirmClicked);
     if (Cancel_Btn)         Cancel_Btn        ->OnClicked.AddDynamic(this, &UTradeWidget::HandleCancelClicked);
-    if (Close_Button)       Close_Button      ->OnClicked.AddDynamic(this, &UTradeWidget::HandleCloseButtonClicked);
+    if (CloseButton)        CloseButton       ->OnClicked.AddDynamic(this, &UTradeWidget::HandleCloseButtonClicked);
 
     if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
     {
@@ -40,13 +43,21 @@ void UTradeWidget::NativeConstruct()
         const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
         ForceLayoutPrepass();
         const FVector2D Size = GetDesiredSize();
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
 
     SetVisibility(ESlateVisibility::Collapsed);
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
 
     if (Gold_Input)
     {
@@ -66,6 +77,13 @@ void UTradeWidget::NativeConstruct()
 
 void UTradeWidget::NativeDestruct()
 {
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
     if (UGameInstance* GI = GetGameInstance())
     {
         if (ULocalizationSubsystem* LocSys = GI->GetSubsystem<ULocalizationSubsystem>())

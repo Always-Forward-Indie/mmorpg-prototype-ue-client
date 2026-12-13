@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include <Components/TextBlock.h>
 #include <Components/Button.h>
 #include "Components/CanvasPanelSlot.h"
@@ -17,7 +17,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FMessageBoxDelegate);
  * 
  */
 UCLASS()
-class PROTOTYPING_API UMessageBoxPopup : public UUserWidget
+class PROTOTYPING_API UMessageBoxPopup : public UWindowFrameWidget
 {
 	GENERATED_BODY()
 	
@@ -27,9 +27,6 @@ class PROTOTYPING_API UMessageBoxPopup : public UUserWidget
 
     public:
         // Текст заголовка (должен быть привязан из дизайнера)
-        UPROPERTY(meta = (BindWidget), BlueprintReadOnly, Category = "MessageBox")
-        class UTextBlock* TitleText;
-
         // Текст сообщения (должен быть привязан из дизайнера)
         UPROPERTY(meta = (BindWidget), BlueprintReadOnly, Category = "MessageBox")
         class UTextBlock* MessageText;
@@ -54,17 +51,10 @@ class PROTOTYPING_API UMessageBoxPopup : public UUserWidget
         void SetupMessageBox(const FText& InTitle, const FText& InMessage, const FText& InLeftButtonLabel, const FText& InRightButtonLabel);
 
 
-        // Переопределяем методы для обработки перетаскивания
-        virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-        virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-        void NativeOnMouseCaptureLost(const FCaptureLostEvent& CaptureLostEvent);
-        virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-
-        virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
-
 
     protected:
         virtual void NativeConstruct() override;
+        virtual void NativeDestruct() override;
 
     private:
         UFUNCTION()
@@ -74,12 +64,6 @@ class PROTOTYPING_API UMessageBoxPopup : public UUserWidget
         void HandleRightButtonClicked();
 
 
-        // Для перетаскивания
-        bool bDragging = false;
 
-        // Текущая позиция нашего виджета (в координатах экрана/вьюпорта)
-        FVector2D CurrentPos = FVector2D::ZeroVector;
 
-        // Смещение между курсором и верхним левым углом виджета при старте драга
-        FVector2D DragOffset = FVector2D::ZeroVector;
 };

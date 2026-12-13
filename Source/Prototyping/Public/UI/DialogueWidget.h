@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/TextBlock.h"
 #include "Components/RichTextBlock.h"
@@ -39,10 +38,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDialogueVisibilityChanged, bool, 
  *   NPC_Name_Text    ? UTextBlock  (meta=(BindWidget))
  *   Dialogue_Text    ? UTextBlock  (meta=(BindWidget))
  *   Choices_Box      ? UVerticalBox (meta=(BindWidget))
- *   Close_Button     ? UButton     (meta=(BindWidget))
+ * Frame (from UWindowFrameWidget): FrameBorder/TitleText/CloseButton/slots.
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class PROTOTYPING_API UDialogueWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UDialogueWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -88,13 +87,6 @@ virtual void NativeConstruct() override;
 virtual void NativeDestruct() override;
 virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
-// Drag support
-virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-
-void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
-
 // Rebuild the choices box with buttons for each FDialogueChoice
 void PopulateChoices(const TArray<FDialogueChoice>& Choices);
 
@@ -133,13 +125,6 @@ void HandleCloseButtonClicked();
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
     UVerticalBox* Choices_Box = nullptr;
 
-    // Optional drag handle - if set, only dragging from this area moves the window
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
-    UWidget* DragHandle = nullptr;
-
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
-    UButton* Close_Button = nullptr;
-
 private:
     UPROPERTY()
     UDialogueManager* DialogueManager = nullptr;
@@ -152,11 +137,6 @@ private:
 
     // EdgeId per button, ordered to match Choices_Box children
     TArray<int32> PendingChoiceEdgeIds;
-
-    // Drag state
-    bool bDragging = false;
-    FVector2D DragOffset = FVector2D::ZeroVector;
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 
     UFUNCTION()
     void HandleLocaleChanged(const FString& NewLocale);

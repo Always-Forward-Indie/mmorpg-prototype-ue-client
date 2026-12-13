@@ -1,4 +1,5 @@
 #include "UI/RepairShopWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "UI/RepairShopRowWidget.h"
 #include "Audio/AudioManager.h"
 #include "Gameplay/Repair/RepairManager.h"
@@ -38,10 +39,12 @@ void URepairItemRowBinding::HandleClicked()
 
 void URepairShopWidget::NativeConstruct()
 {
+    WindowId = TEXT("RepairShop");
+    WindowKind = EWindowKind::Modeless;
     Super::NativeConstruct();
 
-    if (Close_Button)
-        Close_Button->OnClicked.AddDynamic(this, &URepairShopWidget::HandleCloseButtonClicked);
+    if (CloseButton)
+        CloseButton->OnClicked.AddDynamic(this, &URepairShopWidget::HandleCloseButtonClicked);
 
     if (Repair_All_Btn)
         Repair_All_Btn->OnClicked.AddDynamic(this, &URepairShopWidget::HandleRepairAllClicked);
@@ -54,13 +57,21 @@ void URepairShopWidget::NativeConstruct()
         const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
         ForceLayoutPrepass();
         const FVector2D Size = GetDesiredSize();
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
 
     SetVisibility(ESlateVisibility::Collapsed);
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
 
     if (UGameInstance* GI = GetGameInstance())
     {
@@ -73,6 +84,13 @@ void URepairShopWidget::NativeConstruct()
 
 void URepairShopWidget::NativeDestruct()
 {
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
     if (UGameInstance* GI = GetGameInstance())
     {
         if (ULocalizationSubsystem* LocSys = GI->GetSubsystem<ULocalizationSubsystem>())
@@ -368,70 +386,6 @@ void URepairShopWidget::ShowStatus(const FText& Msg, EShopStatusSeverity Severit
                 GI->AudioManager->PlayUISound(EUISoundEvent::ErrorSound);
         }
     }
-}
-
-// ---------------------------------------------------------------------------
-// Drag support
-// ---------------------------------------------------------------------------
-
-FReply URepairShopWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-    {
-        bool bShouldDrag = !DragHandle;
-        if (DragHandle)
-        {
-            const FGeometry G = DragHandle->GetCachedGeometry();
-            const FVector2D L = G.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
-            const FVector2D S = G.GetLocalSize();
-            bShouldDrag = (L.X >= 0 && L.X <= S.X && L.Y >= 0 && L.Y <= S.Y);
-        }
-        if (bShouldDrag)
-        {
-            const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-            DragOffset = InMouseEvent.GetScreenSpacePosition() / Scale - CurrentViewportPosition;
-            bDragging  = true;
-            if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-                return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
-            return FReply::Handled();
-        }
-    }
-    return FReply::Unhandled();
-}
-
-FReply URepairShopWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (bDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-    {
-        bDragging = false;
-        if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-            return FReply::Handled().ReleaseMouseCapture();
-        return FReply::Handled();
-    }
-    return FReply::Unhandled();
-}
-
-FReply URepairShopWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (bDragging) { UpdateWindowDragPosition(InMouseEvent.GetScreenSpacePosition()); return FReply::Handled(); }
-    return FReply::Unhandled();
-}
-
-void URepairShopWidget::UpdateWindowDragPosition(const FVector2D& ScreenCursorPos)
-{
-    APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-    if (!PC) return;
-    int32 W = 0, H = 0;
-    PC->GetViewportSize(W, H);
-    const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-    const FVector2D VP = FVector2D(W, H) / Scale;
-    FVector2D Size = GetDesiredSize();
-    if (Size.IsZero()) Size = FVector2D(400, 500);
-    FVector2D Pos = ScreenCursorPos / Scale - DragOffset;
-    Pos.X = FMath::Clamp(Pos.X, 0.f, FMath::Max(0.f, VP.X - Size.X));
-    Pos.Y = FMath::Clamp(Pos.Y, 0.f, FMath::Max(0.f, VP.Y - Size.Y));
-    CurrentViewportPosition = Pos;
-    SetPositionInViewport(Pos, false);
 }
 
 FText URepairShopWidget::GetVendorErrorText(const FString& ErrorCode) const

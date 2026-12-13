@@ -1,4 +1,5 @@
 #include "UI/EquipmentWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "Prototyping.h"
 #include "Audio/AudioManager.h"
 #include "Gameplay/Equipment/EquipmentManager.h"
@@ -46,10 +47,12 @@ FString UEquipmentWidget::GetSlotDisplayName(const FString& Slug)
 
 void UEquipmentWidget::NativeConstruct()
 {
+    WindowId = TEXT("Equipment");
+    WindowKind = EWindowKind::Modeless;
     Super::NativeConstruct();
 
-    if (Close_Button)
-        Close_Button->OnClicked.AddDynamic(this, &UEquipmentWidget::HandleCloseButtonClicked);
+    if (CloseButton)
+        CloseButton->OnClicked.AddDynamic(this, &UEquipmentWidget::HandleCloseButtonClicked);
 
     InitializeSlots();
 
@@ -92,17 +95,32 @@ void UEquipmentWidget::NativeConstruct()
         const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
         ForceLayoutPrepass();
         const FVector2D Size = GetDesiredSize();
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
 
     SetVisibility(ESlateVisibility::Collapsed);
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
 }
 
 void UEquipmentWidget::NativeDestruct()
 {
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
     if (EquipContextMenuWidget)
     {
         EquipContextMenuWidget->RemoveFromParent();
@@ -389,65 +407,36 @@ FInventoryItemStruct UEquipmentWidget::BuildTooltipItem(const FString& SlotSlug,
 
 FReply UEquipmentWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
+    // Frame first: focus + header-drag capture. Handled = drag started.
+    const FReply FrameReply = Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+    if (FrameReply.IsEventHandled())
+    {
+        return FrameReply;
+    }
     if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
     {
-        // Close context menu when clicking outside its action rows
-        // (mirrors UInventoryWidget — pass-through, drag logic runs next).
+        // Close context menu when clicking outside its action rows.
         CloseEquipContextMenu();
-        bool bShouldDrag = false;
-        if (DragHandle)
-        {
-            const FGeometry DragGeo  = DragHandle->GetCachedGeometry();
-            const FVector2D Local    = DragGeo.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
-            const FVector2D DragSize = DragGeo.GetLocalSize();
-            bShouldDrag = (Local.X >= 0 && Local.X <= DragSize.X && Local.Y >= 0 && Local.Y <= DragSize.Y);
-        }
-        else { bShouldDrag = true; }
-
-        if (bShouldDrag)
-        {
-            const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-            DragOffset = InMouseEvent.GetScreenSpacePosition() / Scale - CurrentViewportPosition;
-            bDragging  = true;
-            if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-                return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
-            return FReply::Handled();
-        }
     }
     return FReply::Unhandled();
 }
 
 FReply UEquipmentWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-    if (bDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+    const FReply FrameReply = Super::NativeOnMouseButtonUp(InGeometry, InMouseEvent);
+    if (FrameReply.IsEventHandled())
     {
-        bDragging = false;
-        if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-            return FReply::Handled().ReleaseMouseCapture();
-        return FReply::Handled();
+        return FrameReply;
     }
     return FReply::Unhandled();
 }
 
 FReply UEquipmentWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-    if (bDragging) { UpdateWindowDragPosition(InMouseEvent.GetScreenSpacePosition()); return FReply::Handled(); }
+    const FReply FrameReply = Super::NativeOnMouseMove(InGeometry, InMouseEvent);
+    if (FrameReply.IsEventHandled())
+    {
+        return FrameReply;
+    }
     return FReply::Unhandled();
-}
-
-void UEquipmentWidget::UpdateWindowDragPosition(const FVector2D& ScreenCursorPos)
-{
-    APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-    if (!PC) return;
-    int32 W = 0, H = 0;
-    PC->GetViewportSize(W, H);
-    const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-    const FVector2D ViewportSize = FVector2D(W, H) / Scale;
-    FVector2D Size = GetDesiredSize();
-    if (Size.IsZero()) Size = FVector2D(400, 600);
-    FVector2D Pos = ScreenCursorPos / Scale - DragOffset;
-    Pos.X = FMath::Clamp(Pos.X, 0.f, FMath::Max(0.f, ViewportSize.X - Size.X));
-    Pos.Y = FMath::Clamp(Pos.Y, 0.f, FMath::Max(0.f, ViewportSize.Y - Size.Y));
-    CurrentViewportPosition = Pos;
-    SetPositionInViewport(Pos, false);
 }

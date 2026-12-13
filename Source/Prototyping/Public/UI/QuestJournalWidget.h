@@ -9,7 +9,7 @@
 #include "Components/ScrollBox.h"
 #include "Data/DataStructs.h"
 #include "Services/LocalizationSubsystem.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "UI/QuestRewardRowWidget.h"
 #include "QuestJournalWidget.generated.h"
 
@@ -79,7 +79,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnQuestJournalVisibilityChanged, bo
  *   Close_Button       ? UButton     (meta=(BindWidgetOptional))
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class PROTOTYPING_API UQuestJournalWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UQuestJournalWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -123,13 +123,6 @@ protected:
     virtual void NativeDestruct() override;
     virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
-    // Drag support
-    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
-
     // Delegate listeners
     UFUNCTION()
     void HandleQuestUpdated(const FQuestProgressData& Data);
@@ -168,13 +161,6 @@ protected:
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
     UTextBlock* Quest_Hint_Text = nullptr;
 
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
-    UButton* Close_Button = nullptr;
-
-    // Optional drag handle - if set, only dragging from this area moves the window
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
-    UWidget* DragHandle = nullptr;
-
     /** Optional: resolved target name for current step (e.g. 'Kill: Forest Wolf x 5/3'). */
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
     UTextBlock* Quest_Target_Text = nullptr;
@@ -203,11 +189,6 @@ private:
     // Per-row tracking toggle binding objects
     UPROPERTY()
     TArray<UQuestTrackBinding*> TrackBindings;
-
-    // Drag state
-    bool bDragging = false;
-    FVector2D DragOffset = FVector2D::ZeroVector;
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 
     // Helper: get the LocalizationSubsystem from the owning GameInstance
     ULocalizationSubsystem* GetLocSys() const;

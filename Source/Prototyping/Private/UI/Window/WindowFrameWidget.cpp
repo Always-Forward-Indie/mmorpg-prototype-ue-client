@@ -114,8 +114,8 @@ void UWindowFrameWidget::NativeConstruct()
 	ApplyTheme();
 	if (IsValid(CloseButton))
 	{
-		CloseButton->OnClicked.RemoveDynamic(this, &UWindowFrameWidget::HandleCloseClicked);
-		CloseButton->OnClicked.AddDynamic(this, &UWindowFrameWidget::HandleCloseClicked);
+		CloseButton->OnClicked.RemoveDynamic(this, &UWindowFrameWidget::HandleFrameCloseClicked);
+		CloseButton->OnClicked.AddDynamic(this, &UWindowFrameWidget::HandleFrameCloseClicked);
 	}
 }
 
@@ -123,7 +123,7 @@ void UWindowFrameWidget::NativeDestruct()
 {
 	if (IsValid(CloseButton))
 	{
-		CloseButton->OnClicked.RemoveDynamic(this, &UWindowFrameWidget::HandleCloseClicked);
+		CloseButton->OnClicked.RemoveDynamic(this, &UWindowFrameWidget::HandleFrameCloseClicked);
 	}
 	Super::NativeDestruct();
 }
@@ -253,7 +253,7 @@ FVector2D UWindowFrameWidget::ResolveDefaultSize() const
 	return FWindowFrameRule::DefaultSizeFor(SizePreset);
 }
 
-void UWindowFrameWidget::HandleCloseClicked()
+void UWindowFrameWidget::HandleFrameCloseClicked()
 {
 	CloseWindow();
 }

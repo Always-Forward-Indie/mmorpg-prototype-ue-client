@@ -1,7 +1,11 @@
 #include "UI/W_SettingsWidget.h"
+#include "UI/Window/WindowManager.h"
+#include "MyGameInstance.h"
 
 void UW_SettingsWidget::NativeConstruct()
 {
+    WindowId = TEXT("Settings");
+    WindowKind = EWindowKind::Screen;
     Super::NativeConstruct();
 
     if (bDelegatesBound) { return; }
@@ -33,6 +37,26 @@ void UW_SettingsWidget::NativeConstruct()
     }
 
     SetVisibility(ESlateVisibility::Collapsed);
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
+}
+
+void UW_SettingsWidget::NativeDestruct()
+{
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
+    Super::NativeDestruct();
 }
 
 void UW_SettingsWidget::OpenSettings(ESettingsTab Tab)

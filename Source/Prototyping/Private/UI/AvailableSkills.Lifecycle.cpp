@@ -1,4 +1,5 @@
 ﻿#include "UI/AvailableSkillsWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "MyGameInstance.h"
 #include "Prototyping.h"
 #include "Framework/Application/SlateApplication.h"
@@ -26,6 +27,8 @@
 
 void UAvailableSkillsWidget::NativeConstruct()
 {
+    WindowId = TEXT("AvailableSkills");
+    WindowKind = EWindowKind::Modeless;
     Super::NativeConstruct();
 
     bIsVisible = false;
@@ -47,10 +50,10 @@ void UAvailableSkillsWidget::NativeConstruct()
         const FVector2D Size = GetDesiredSize();
         
         // Center the widget, clamp to viewport so it never opens off-screen
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
 
     if (UWidget* Root = GetRootWidget())
@@ -91,6 +94,14 @@ void UAvailableSkillsWidget::NativeConstruct()
     UpdateSkillCountDisplay();
     HideWidget();
 
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
+
     if (SkillManager)
     {
         SubscribeToSkillManagerEvents();
@@ -118,6 +129,13 @@ void UAvailableSkillsWidget::NativeTick(const FGeometry& MyGeometry, float InDel
 
 void UAvailableSkillsWidget::NativeDestruct()
 {
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
     // Clean up tooltip
     if (SkillTooltipWidget)
     {

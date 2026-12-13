@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "UI/SkillShopRowWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
@@ -50,7 +49,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSkillShopVisibilityChanged, bool,
  *   Learn_Button      UButton     — learn button
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class PROTOTYPING_API USkillShopWidget : public UFocusableWindowWidget
+class PROTOTYPING_API USkillShopWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -93,11 +92,7 @@ public:
 
 protected:
     virtual void NativeConstruct() override;
-    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
+    virtual void NativeDestruct() override;
 
     UFUNCTION() void HandleSkillShopOpened(const FSkillShopData& ShopData);
     UFUNCTION() void HandleSkillLearned(const FLearnSkillResultData& Result);
@@ -112,8 +107,6 @@ protected:
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget))         UTextBlock* Player_SP_Text   = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget))         UTextBlock* Player_Gold_Text = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UTextBlock* Status_Text      = nullptr;
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*    Close_Button     = nullptr;
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UWidget*    DragHandle       = nullptr;
 
 private:
     void ShowStatus(const FText& Msg, EShopStatusSeverity Severity = EShopStatusSeverity::Info);
@@ -128,10 +121,6 @@ private:
     UPROPERTY() TArray<USkillShopRowBinding*> RowBindings;
 
     FSkillShopData CachedShop;
-
-    bool      bDragging = false;
-    FVector2D DragOffset = FVector2D::ZeroVector;
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 };
 
 // ---------------------------------------------------------------------------

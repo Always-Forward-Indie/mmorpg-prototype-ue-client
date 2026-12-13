@@ -54,7 +54,6 @@ void UHarvestLootWidget::ShowWidget()
 void UHarvestLootWidget::HideWidget()
 {
 	bIsVisible = false;
-	bDragging = false;
 	SetVisibility(ESlateVisibility::Hidden);
 	
 	// Hide tooltip when widget is hidden

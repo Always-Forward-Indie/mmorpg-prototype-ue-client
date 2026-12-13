@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Components/ScrollBox.h"
 #include "Components/WrapBox.h"
 #include "Components/TextBlock.h"
@@ -31,7 +31,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnAvailableSkillsWidgetVisibilityCh
  * Supports filtering by effect type and school
  */
 UCLASS(BlueprintType, Blueprintable)
-class PROTOTYPING_API UAvailableSkillsWidget : public UUserWidget
+class PROTOTYPING_API UAvailableSkillsWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -88,9 +88,6 @@ protected:
     void OnChildSkillDragStarted();
     void OnChildSkillDragEnded();
 
-    // Handle window dragging
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
-
     // Button click handlers
     UFUNCTION()
     void OnClearFiltersClicked();
@@ -137,10 +134,6 @@ protected:
 
     UPROPERTY(meta = (BindWidget))
     UButton* Button_Close;
-
-    // Drag handle for moving the window
-    UPROPERTY(meta = (BindWidgetOptional))
-    UHorizontalBox* DragHandle;
 
     // Widget class for skill items
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Available Skills Widget")
@@ -192,12 +185,6 @@ private:
     // whole panel is made HitTestInvisible so drag events pass through to the
     // SkillBar widgets underneath.
     bool bIsSkillDragInProgress = false;
-
-    // Dragging state
-    bool bDragging = false;
-    FVector2D DragOffset = FVector2D::ZeroVector;
-    FMargin DragPadding = FMargin(0.f);
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 
     // Internal methods
     void PopulateSkillList(const TArray<FPlayerSkillData>& Skills);

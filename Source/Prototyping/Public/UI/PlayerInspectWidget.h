@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/ScrollBox.h"
 #include "Components/Button.h"
@@ -36,7 +36,7 @@
  * With no subclass assigned the whole layout is built in C++ (headless-safe).
  */
 UCLASS(BlueprintType, Blueprintable)
-class PROTOTYPING_API UPlayerInspectWidget : public UUserWidget
+class PROTOTYPING_API UPlayerInspectWidget : public UWindowFrameWidget
 {
 	GENERATED_BODY()
 
@@ -76,23 +76,13 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inspect")
 	TSubclassOf<UItemTooltipWidget> InspectTooltipWidgetClass;
 
-	/** Drag handle (any UWidget, typically the header). Unbound = not draggable. */
-	UPROPERTY(meta = (BindWidgetOptional)) UWidget* DragHandle = nullptr;
-
 	UFUNCTION() void HandleGearSlotHovered(int32 SlotIndex, bool bIsHovered);
 
 protected:
-	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-	virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-	virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-	void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
 
 private:
-	bool bDragging = false;
-	FVector2D DragOffset = FVector2D::ZeroVector;
 	// Mirror of UTradeWidget: drag math runs on this tracked value, never on
-	// live geometry (cached geometry is a frame stale right after content
-	// rebuilds — that staleness is what made the window jump on grab).
+	// live geometry (kept for positioning; the frame owns the drag itself).
 	FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 	bool bPositionInitialized = false;
 	class UScrollBox* GearBox = nullptr;

@@ -1,4 +1,5 @@
 #include "UI/TitlesWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "UI/TitleRowWidget.h"
 #include "Gameplay/Player/TitleManager.h"
 #include "Gameplay/Player/TitleNetworkHandler.h"
@@ -19,10 +20,12 @@
 
 void UTitlesWidget::NativeConstruct()
 {
+    WindowId = TEXT("Titles");
+    WindowKind = EWindowKind::Modeless;
     Super::NativeConstruct();
 
-    if (Close_Button)
-        Close_Button->OnClicked.AddDynamic(this, &UTitlesWidget::HandleCloseButtonClicked);
+    if (CloseButton)
+        CloseButton->OnClicked.AddDynamic(this, &UTitlesWidget::HandleCloseButtonClicked);
 
     if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
     {
@@ -32,13 +35,21 @@ void UTitlesWidget::NativeConstruct()
         const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
         ForceLayoutPrepass();
         const FVector2D Size = GetDesiredSize();
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
 
     SetVisibility(ESlateVisibility::Collapsed);
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
 
     if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
     {
@@ -51,6 +62,13 @@ void UTitlesWidget::NativeConstruct()
 
 void UTitlesWidget::NativeDestruct()
 {
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
     if (Manager)
         Manager->OnTitlesUpdated.RemoveDynamic(this, &UTitlesWidget::HandleTitlesUpdated);
 
@@ -198,78 +216,6 @@ void UTitlesWidget::AddTitleRow(const FTitleEntry& Entry, bool bIsEquipped, cons
     Row->OnEquipRequested.AddDynamic(this, &UTitlesWidget::HandleRowEquipRequested);
 
     Titles_ScrollBox->AddChild(Row);
-}
-
-
-// Drag support
-// ---------------------------------------------------------------------------
-
-FReply UTitlesWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-    {
-        bool bShouldDrag = false;
-        if (DragHandle)
-        {
-            const FGeometry DragGeo  = DragHandle->GetCachedGeometry();
-            const FVector2D Local    = DragGeo.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
-            const FVector2D DragSize = DragGeo.GetLocalSize();
-            bShouldDrag = (Local.X >= 0.f && Local.X <= DragSize.X &&
-                           Local.Y >= 0.f && Local.Y <= DragSize.Y);
-        }
-        else
-        {
-            bShouldDrag = true;
-        }
-
-        if (bShouldDrag)
-        {
-            const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-            DragOffset = InMouseEvent.GetScreenSpacePosition() / Scale - CurrentViewportPosition;
-            bDragging  = true;
-            if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-                return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
-            return FReply::Handled();
-        }
-    }
-    return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
-}
-
-FReply UTitlesWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (bDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-    {
-        bDragging = false;
-        return FReply::Handled().ReleaseMouseCapture();
-    }
-    return Super::NativeOnMouseButtonUp(InGeometry, InMouseEvent);
-}
-
-FReply UTitlesWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (bDragging)
-    {
-        UpdateWindowDragPosition(InMouseEvent.GetScreenSpacePosition());
-        return FReply::Handled();
-    }
-    return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
-}
-
-void UTitlesWidget::UpdateWindowDragPosition(const FVector2D& ScreenCursorPos)
-{
-    APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-    if (!PC) return;
-    int32 W = 0, H = 0;
-    PC->GetViewportSize(W, H);
-    const float Scale       = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-    const FVector2D VPSize  = FVector2D(W, H) / Scale;
-    FVector2D Size = GetDesiredSize();
-    if (Size.IsZero()) Size = FVector2D(400.f, 300.f);
-    FVector2D Pos = ScreenCursorPos / Scale - DragOffset;
-    Pos.X = FMath::Clamp(Pos.X, 0.f, FMath::Max(0.f, VPSize.X - Size.X));
-    Pos.Y = FMath::Clamp(Pos.Y, 0.f, FMath::Max(0.f, VPSize.Y - Size.Y));
-    CurrentViewportPosition = Pos;
-    SetPositionInViewport(Pos, false);
 }
 
 #undef LOCTEXT_NAMESPACE

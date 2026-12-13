@@ -1,4 +1,5 @@
 #include "UI/BestiaryWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "Prototyping.h"
 #include "MyGameInstance.h"
 #include "Audio/AudioManager.h"
@@ -17,10 +18,12 @@
 
 void UBestiaryWidget::NativeConstruct()
 {
+    WindowId = TEXT("Bestiary");
+    WindowKind = EWindowKind::Modeless;
     Super::NativeConstruct();
 
-    if (Close_Button)
-        Close_Button->OnClicked.AddDynamic(this, &UBestiaryWidget::HandleCloseClicked);
+    if (CloseButton)
+        CloseButton->OnClicked.AddDynamic(this, &UBestiaryWidget::HandleCloseClicked);
 
     if (Entry_Panel)
         Entry_Panel->OnCloseRequested.AddDynamic(this, &UBestiaryWidget::HandleEntryPanelCloseRequested);
@@ -41,11 +44,31 @@ void UBestiaryWidget::NativeConstruct()
         const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
         ForceLayoutPrepass();
         const FVector2D Size = GetDesiredSize();
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
+}
+
+void UBestiaryWidget::NativeDestruct()
+{
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
+    Super::NativeDestruct();
 }
 
 void UBestiaryWidget::BindToBestiaryHandler(UBestiaryNetworkHandler* InHandler)
@@ -267,72 +290,4 @@ void UBestiaryWidget::RebuildMobList()
             AudioGI->AudioManager->ApplyButtonSoundsToSubtree(Mob_List_Box);
         }
     }
-}
-
-// ---------------------------------------------------------------------------
-// Drag support
-// ---------------------------------------------------------------------------
-
-FReply UBestiaryWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-    {
-        bool bShouldDrag = !DragHandle;
-        if (DragHandle)
-        {
-            const FGeometry G = DragHandle->GetCachedGeometry();
-            const FVector2D L = G.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
-            const FVector2D S = G.GetLocalSize();
-            bShouldDrag = (L.X >= 0 && L.X <= S.X && L.Y >= 0 && L.Y <= S.Y);
-        }
-        if (bShouldDrag)
-        {
-            const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-            DragOffset = InMouseEvent.GetScreenSpacePosition() / Scale - CurrentViewportPosition;
-            bDragging  = true;
-            if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-                return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
-            return FReply::Handled();
-        }
-    }
-    return FReply::Unhandled();
-}
-
-FReply UBestiaryWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (bDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-    {
-        bDragging = false;
-        if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-            return FReply::Handled().ReleaseMouseCapture();
-        return FReply::Handled();
-    }
-    return FReply::Unhandled();
-}
-
-FReply UBestiaryWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-    if (bDragging)
-    {
-        UpdateWindowDragPosition(InMouseEvent.GetScreenSpacePosition());
-        return FReply::Handled();
-    }
-    return FReply::Unhandled();
-}
-
-void UBestiaryWidget::UpdateWindowDragPosition(const FVector2D& ScreenCursorPos)
-{
-    APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-    if (!PC) return;
-    int32 W = 0, H = 0;
-    PC->GetViewportSize(W, H);
-    const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-    const FVector2D VP = FVector2D(W, H) / Scale;
-    FVector2D Size = GetDesiredSize();
-    if (Size.IsZero()) Size = FVector2D(600, 600);
-    FVector2D Pos = ScreenCursorPos / Scale - DragOffset;
-    Pos.X = FMath::Clamp(Pos.X, 0.f, FMath::Max(0.f, VP.X - Size.X));
-    Pos.Y = FMath::Clamp(Pos.Y, 0.f, FMath::Max(0.f, VP.Y - Size.Y));
-    CurrentViewportPosition = Pos;
-    SetPositionInViewport(Pos, false);
 }

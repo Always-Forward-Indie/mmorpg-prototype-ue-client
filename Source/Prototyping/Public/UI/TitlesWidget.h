@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "UI/TitleRowWidget.h"
 #include "Data/DataStructs.h"
 #include "Components/TextBlock.h"
@@ -31,7 +30,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTitlesVisibilityChanged);
  *   Row_Equip_Button — UButton
  */
 UCLASS(BlueprintType, Blueprintable)
-class PROTOTYPING_API UTitlesWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UTitlesWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -55,16 +54,8 @@ public:
 protected:
     virtual void NativeConstruct() override;
     virtual void NativeDestruct()  override;
-    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseButtonUp  (const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseMove      (const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
     // ---- Blueprint-bound widgets (all optional) ----
-    UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
-    UButton* Close_Button = nullptr;
-
-    UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
-    UWidget* DragHandle = nullptr;
 
     UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
     UTextBlock* EquippedTitle_Text = nullptr;
@@ -93,8 +84,6 @@ private:
     void RefreshAll(const FPlayerTitlesState& State);
     void AddTitleRow(const FTitleEntry& Entry, bool bIsEquipped, const FText& ResolvedName);
 
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
-
     UPROPERTY()
     UTitleManager* Manager = nullptr;
 
@@ -104,8 +93,4 @@ private:
     int32 CharacterId = 0;
 
     FPlayerTitlesState CachedState;
-
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
-    FVector2D DragOffset               = FVector2D::ZeroVector;
-    bool      bDragging                = false;
 };

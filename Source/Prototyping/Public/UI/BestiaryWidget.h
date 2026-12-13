@@ -5,7 +5,7 @@
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Data/DataStructs.h"
 #include "UI/BestiaryMobRowWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "BestiaryWidget.generated.h"
 
 class UScrollBox;
@@ -28,7 +28,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBestiaryVisibilityChanged, bool, 
  *   Mob_List_Box       UScrollBox   — populated with mob rows
  *   Entry_Panel        UBestiaryEntryWidget (BindWidget / BindWidgetOptional)
  *                      — can also be a separate widget class set in MobEntryWidgetClass
- *   Close_Button       UButton      (BindWidgetOptional)
+ *   Frame (UWindowFrameWidget): close/drag/resize owned by the base.
  *   Search_Input       UEditableTextBox (BindWidgetOptional) — optional name filter
  *
  * Each mob row in MobRowClass needs:
@@ -36,10 +36,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBestiaryVisibilityChanged, bool, 
  *   Row_Select_Btn     UButton      — triggers detail view
  *   Row_Kill_Text      UTextBlock   (optional) — kill count badge
  *
- * Drag support: DragHandle widget (BindWidgetOptional) — if absent, whole widget is draggable.
+ * Frame: UWindowFrameWidget owns close/drag/resize. Legacy DragHandle removed. — if absent, whole widget is draggable.
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class PROTOTYPING_API UBestiaryWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UBestiaryWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -73,10 +73,7 @@ public:
 
 protected:
     virtual void NativeConstruct() override;
-    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
+    virtual void NativeDestruct() override;
 
     // ------------------------------------------------------------------
     // Event handlers
@@ -108,11 +105,7 @@ protected:
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Bestiary")
     UBestiaryEntryWidget* Entry_Panel = nullptr;
 
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Bestiary")
-    UButton* Close_Button = nullptr;
 
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Bestiary")
-    UWidget* DragHandle = nullptr;
 
     // ------------------------------------------------------------------
     // Configuration
@@ -156,10 +149,7 @@ private:
     UPROPERTY()
     UBestiaryEntryWidget* StandaloneEntryWidget = nullptr;
 
-    // Drag support
-    bool      bDragging = false;
-    FVector2D DragOffset = FVector2D::ZeroVector;
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
+
 
     int32 CurrentCharacterId = 0;
 };

@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Data/DataStructs.h"
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
@@ -48,7 +47,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPlayerStatsVisibilityChangedDelegate);
  *  EffectRowClass      � TSubclassOf<UUserWidget>  (one text block per effect row)
  */
 UCLASS(BlueprintType, Blueprintable)
-class PROTOTYPING_API UPlayerStatsWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UPlayerStatsWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -82,16 +81,8 @@ public:
 protected:
     virtual void NativeConstruct()  override;
     virtual void NativeDestruct()   override;
-    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseButtonUp  (const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseMove      (const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
     // ---- Blueprint-bound widgets (all optional) ----
-    UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
-    UButton* Close_Button = nullptr;
-
-    UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
-    UWidget* DragHandle = nullptr;
 
     // Character nickname ("Aragorn")
     UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
@@ -190,9 +181,6 @@ private:
     // Start/stop the per-second countdown timer based on whether any timed effects are present
     void UpdateCountdownTimer();
 
-    // ---- Drag support (identical to VendorShopWidget) ----
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
-
     UPROPERTY()
     UPlayerStatsManager* StatsManager = nullptr;
     UPROPERTY()
@@ -205,8 +193,4 @@ private:
 
     // Repeating 1-second timer that keeps effect countdown text live
     FTimerHandle EffectCountdownTimer;
-
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
-    FVector2D DragOffset               = FVector2D::ZeroVector;
-    bool      bDragging                = false;
 };

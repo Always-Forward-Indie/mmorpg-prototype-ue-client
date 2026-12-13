@@ -1,4 +1,6 @@
 #include "UI/QuestJournalWidget.h"
+#include "UI/Window/WindowManager.h"
+#include "MyGameInstance.h"
 #include "Gameplay/Quest/QuestManager.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
@@ -11,11 +13,13 @@
 
 void UQuestJournalWidget::NativeConstruct()
 {
+    WindowId = TEXT("QuestJournal");
+    WindowKind = EWindowKind::Modeless;
     Super::NativeConstruct();
 
-    if (Close_Button)
+    if (CloseButton)
     {
-        Close_Button->OnClicked.AddDynamic(this, &UQuestJournalWidget::HandleCloseButtonClicked);
+        CloseButton->OnClicked.AddDynamic(this, &UQuestJournalWidget::HandleCloseButtonClicked);
     }
 
     // Position window in the center of the viewport initially
@@ -27,13 +31,21 @@ void UQuestJournalWidget::NativeConstruct()
         const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
         ForceLayoutPrepass();
         const FVector2D Size = GetDesiredSize();
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
 
     SetVisibility(ESlateVisibility::Collapsed);
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
 
     if (ULocalizationSubsystem* LocSys = GetLocSys())
     {
@@ -43,6 +55,13 @@ void UQuestJournalWidget::NativeConstruct()
 
 void UQuestJournalWidget::NativeDestruct()
 {
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
     if (ULocalizationSubsystem* LocSys = GetLocSys())
     {
         LocSys->OnLocaleChanged.RemoveDynamic(this, &UQuestJournalWidget::HandleLocaleChanged);

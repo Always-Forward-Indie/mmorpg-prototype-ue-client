@@ -5,7 +5,7 @@
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Data/DataStructs.h"
 #include "UI/BestiaryTierRowWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "BestiaryEntryWidget.generated.h"
 
 class UTextBlock;
@@ -38,7 +38,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnBestiaryEntryCloseRequested);
  *   Tier_Locked_Text    UTextBlock   � "???" or "N more kills" hint (BindWidgetOptional)
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class PROTOTYPING_API UBestiaryEntryWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UBestiaryEntryWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -61,11 +61,11 @@ protected:
     virtual void NativeConstruct() override;
     virtual void NativeDestruct() override;
 
-    // Drag support
+    // Drag/focus owned by UWindowFrameWidget; embedded instances (GetParent)
+    // pass through so the parent window drags instead.
     virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
     virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
     virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
 
     UFUNCTION()
     void HandleCloseClicked();
@@ -88,13 +88,6 @@ protected:
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget), Category = "Bestiary Entry")
     UVerticalBox* Tiers_Box = nullptr;
 
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Bestiary Entry")
-    UButton* Close_Button = nullptr;
-
-    /** Drag handle — if unbound, the entire widget is draggable. */
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Bestiary Entry")
-    UWidget* DragHandle = nullptr;
-
     // ------------------------------------------------------------------
     // Configuration
     // ------------------------------------------------------------------
@@ -111,9 +104,4 @@ UFUNCTION()
 void HandleLocaleChanged(const FString& NewLocale);
 
 FBestiaryEntryStruct CurrentEntry;
-
-// Drag support
-bool      bDragging = false;
-FVector2D DragOffset = FVector2D::ZeroVector;
-FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 };

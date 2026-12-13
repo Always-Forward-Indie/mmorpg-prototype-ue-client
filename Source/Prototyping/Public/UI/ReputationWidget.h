@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Data/DataStructs.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
@@ -28,7 +27,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnReputationWidgetVisibilityChanged);
  *   Row_Tier_Text     — UTextBlock  ("Friendly", "Enemy", …)
  */
 UCLASS(BlueprintType, Blueprintable)
-class PROTOTYPING_API UReputationWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UReputationWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -52,17 +51,8 @@ public:
 protected:
     virtual void NativeConstruct() override;
     virtual void NativeDestruct()  override;
-    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseButtonUp  (const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseMove      (const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
     // ---- Blueprint-bound widgets (all optional) ----
-    UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
-    UButton* Close_Button = nullptr;
-
-    UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
-    UWidget* DragHandle = nullptr;
-
     UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
     UScrollBox* Reputation_ScrollBox = nullptr;
 
@@ -85,13 +75,6 @@ private:
     /** Create and add one row widget for a reputation entry. */
     void AddReputationRow(const FReputationEntry& Entry);
 
-    /** Drag support */
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
-
     UPROPERTY()
     UReputationManager* Manager = nullptr;
-
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
-    FVector2D DragOffset               = FVector2D::ZeroVector;
-    bool      bDragging                = false;
 };

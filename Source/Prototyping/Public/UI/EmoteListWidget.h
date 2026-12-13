@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "UI/EmoteItemWidget.h"
 #include "Components/WrapBox.h"
 #include "Components/ScrollBox.h"
@@ -39,7 +38,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnEmoteListVisibilityChanged);
  *   5. Call BindToManagers() after construction (done by UIManager).
  */
 UCLASS(BlueprintType, Blueprintable)
-class PROTOTYPING_API UEmoteListWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UEmoteListWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -71,18 +70,7 @@ protected:
     virtual void NativeConstruct() override;
     virtual void NativeDestruct()  override;
 
-    // Drag support (mirrors TitlesWidget / SkillsWidget pattern)
-    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseButtonUp  (const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseMove      (const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-
     // ── Blueprint-bound widgets (all optional) ─────────────────────────────
-
-    UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
-    UButton* Close_Button = nullptr;
-
-    UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
-    UWidget* DragHandle = nullptr;
 
     UPROPERTY(BlueprintReadWrite, meta = (BindWidgetOptional))
     UWrapBox* Emotes_WrapBox = nullptr;
@@ -145,13 +133,6 @@ private:
 
     void RebuildGrid(const FString& CategoryFilter);
     void SetCategoryFilter(const FString& NewFilter);
-
-    // Drag state — mirrors TitlesWidget pattern
-    bool      bDragging                = false;
-    FVector2D DragOffset               = FVector2D::ZeroVector;
-    FVector2D CurrentViewportPosition  = FVector2D::ZeroVector;
-
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
 
     bool    bIsVisible     = false;
     FString ActiveCategory = TEXT("");  // empty = all

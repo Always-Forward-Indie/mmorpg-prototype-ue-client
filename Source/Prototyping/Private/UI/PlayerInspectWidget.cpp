@@ -1,4 +1,6 @@
 #include "UI/PlayerInspectWidget.h"
+#include "UI/Window/WindowManager.h"
+#include "MyGameInstance.h"
 #include "Prototyping.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
@@ -15,6 +17,8 @@
 
 void UPlayerInspectWidget::NativeConstruct()
 {
+	WindowId = TEXT("PlayerInspect");
+	WindowKind = EWindowKind::Modeless;
 	Super::NativeConstruct();
 
 	// Blueprint layout wins when bound — including placement: the BP root
@@ -43,6 +47,13 @@ void UPlayerInspectWidget::NativeConstruct()
 
 void UPlayerInspectWidget::NativeDestruct()
 {
+	if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+	{
+		if (UWindowManager* WM = GI->GetWindowManager())
+		{
+			WM->UnregisterWindow(this);
+		}
+	}
 	Super::NativeDestruct();
 }
 
@@ -141,6 +152,14 @@ void UPlayerInspectWidget::ShowInspect(const FPlayerInspectData& Data)
 	}
 	// Instance wrapper must never eat hits (window sits above HUD).
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+
+	if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+	{
+		if (UWindowManager* WM = GI->GetWindowManager())
+		{
+			WM->RegisterWindow(this);
+		}
+	}
 }
 
 void UPlayerInspectWidget::HideInspect()
@@ -151,63 +170,6 @@ void UPlayerInspectWidget::HideInspect()
 bool UPlayerInspectWidget::IsInspectOpen() const
 {
 	return IsVisible();
-}
-
-FReply UPlayerInspectWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-	if (InMouseEvent.GetEffectingButton() != EKeys::LeftMouseButton || !DragHandle)
-		return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
-	// Drag only from the handle; everywhere else behaves as before.
-	const FVector2D Local = DragHandle->GetCachedGeometry().AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
-	const FVector2D Size = DragHandle->GetCachedGeometry().GetLocalSize();
-	const bool bOnHandle = Local.X >= 0.f && Local.Y >= 0.f && Local.X <= Size.X && Local.Y <= Size.Y;
-	if (!bOnHandle)
-		return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
-	if (GetWorld() && GetWorld()->GetFirstPlayerController())
-	{
-		// Tracked position only — never live geometry (stale right after
-		// content rebuilds, which is what made the window jump on grab).
-		const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-		DragOffset = InMouseEvent.GetScreenSpacePosition() / Scale - CurrentViewportPosition;
-		bDragging = true;
-		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-			return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
-		return FReply::Handled();
-	}
-	return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
-}
-
-FReply UPlayerInspectWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-	if (bDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-	{
-		bDragging = false;
-		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
-			return FReply::Handled().ReleaseMouseCapture();
-		return FReply::Handled();
-	}
-	return Super::NativeOnMouseButtonUp(InGeometry, InMouseEvent);
-}
-
-FReply UPlayerInspectWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-	if (bDragging) { UpdateWindowDragPosition(InMouseEvent.GetScreenSpacePosition()); return FReply::Handled(); }
-	return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
-}
-
-void UPlayerInspectWidget::UpdateWindowDragPosition(const FVector2D& ScreenCursorPos)
-{
-	if (!GetWorld() || !GetWorld()->GetFirstPlayerController()) return;
-	int32 W = 0, H = 0;
-	GetWorld()->GetFirstPlayerController()->GetViewportSize(W, H);
-	const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-	const FVector2D VP = FVector2D(W, H) / Scale;
-	FVector2D Size = GetDesiredSize();
-	if (Size.IsZero()) Size = FVector2D(340.f, 420.f);
-	const FVector2D Raw = ScreenCursorPos / Scale - DragOffset;
-	FVector2D Pos(FMath::Clamp(Raw.X, 0.f, FMath::Max(0.f, VP.X - Size.X)),
-		FMath::Clamp(Raw.Y, 0.f, FMath::Max(0.f, VP.Y - Size.Y)));
-	SetPositionInViewport(Pos, false);
 }
 
 void UPlayerInspectWidget::ClearGear()

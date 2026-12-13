@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
@@ -50,7 +49,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTradeWidgetVisibilityChanged, boo
  * My_Items_Box / Their_Items_Box / Inv_Items_Box are WrapBoxes (grid flow).
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class PROTOTYPING_API UTradeWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UTradeWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -93,10 +92,6 @@ protected:
     virtual void NativeConstruct() override;
     virtual void NativeDestruct() override;
     virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
-    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-    void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
 
     /** Throttled proximity watch: warns once per excursion beyond trade range. */
     void TickTradeDistance(double NowSeconds);
@@ -127,8 +122,6 @@ protected:
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) UButton*    Cancel_Btn         = nullptr;
 
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UEditableTextBox* Gold_Input         = nullptr;
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*          Close_Button       = nullptr;
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UWidget*          DragHandle         = nullptr;
 
 private:
     // Rebuilds the offered-items display in a trade panel from full inventory item data
@@ -181,10 +174,6 @@ private:
     // Distance warning: one-shot per excursion beyond trade range.
     bool bWarnedTooFar = false;
     double LastDistCheckTime = 0.0;
-
-    bool      bDragging = false;
-    FVector2D DragOffset = FVector2D::ZeroVector;
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 
     UFUNCTION()
     void HandleLocaleChanged(const FString& NewLocale);

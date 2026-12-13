@@ -151,5 +151,5 @@ private:
 	FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 
 	UFUNCTION()
-	void HandleCloseClicked();
+	void HandleFrameCloseClicked();
 };

@@ -1,4 +1,5 @@
 #include "UI/VendorShopWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "Prototyping.h"
 #include "UI/VendorShopWidget.h"
 #include "Gameplay/Vendor/VendorManager.h"
@@ -20,10 +21,17 @@
 
 void UVendorShopWidget::NativeConstruct()
 {
+    WindowId = TEXT("VendorShop");
+    WindowKind = EWindowKind::Modeless;
+    if (SizePreset == EWindowSizePreset::Medium)
+    {
+        SizePreset = EWindowSizePreset::Large;
+    }
     Super::NativeConstruct();
 
-    if (Close_Button)
-        Close_Button->OnClicked.AddDynamic(this, &UVendorShopWidget::HandleCloseButtonClicked);
+    // Base CloseButton hides the frame; our handler runs the shop farewell.
+    if (CloseButton)
+        CloseButton->OnClicked.AddDynamic(this, &UVendorShopWidget::HandleCloseButtonClicked);
     if (Tab_Buy_Button)
         Tab_Buy_Button->OnClicked.AddDynamic(this, &UVendorShopWidget::HandleTabBuyClicked);
     if (Tab_Sell_Button)
@@ -53,13 +61,21 @@ void UVendorShopWidget::NativeConstruct()
         const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
         ForceLayoutPrepass();
         const FVector2D Size = GetDesiredSize();
-        CurrentViewportPosition = FVector2D(
+        const FVector2D Centered(
             FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
             FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(CurrentViewportPosition, false);
+        SetPositionInViewport(Centered, false);
     }
 
     SetVisibility(ESlateVisibility::Collapsed);
+
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->RegisterWindow(this);
+        }
+    }
 
     // Create the tooltip widget and put it on top of everything
     if (VendorTooltipWidgetClass)
@@ -80,6 +96,13 @@ void UVendorShopWidget::NativeConstruct()
 
 void UVendorShopWidget::NativeDestruct()
 {
+    if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = GI->GetWindowManager())
+        {
+            WM->UnregisterWindow(this);
+        }
+    }
     if (UGameInstance* GI = GetGameInstance())
     {
         if (ULocalizationSubsystem* LocSys = GI->GetSubsystem<ULocalizationSubsystem>())

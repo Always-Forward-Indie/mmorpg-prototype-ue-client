@@ -43,8 +43,8 @@ frame / close / drag — it fills Top / Content / Bottom slots.
 
 ## Migration (next slices, legacy removal)
 
-1. Reparent `WBP_Inventory/VendorShop/...` to `WBP_WindowFrame`, move content into `ContentSlot`,
-   delete own `Close_Button/DragHandle/bDragging/UpdateWindowDragPosition/MouseDown-Up-Move`.
-2. Delete `FocusableWindowWidget.*`, `WindowVisibilityRule.h` + old spec, `b*Visible` flags
-   + `BuildVisibilityMask/On*VisibilityChanged` in `UIManager` in favor of the stack.
+1. Slice 2 VendorShop pilot: reparent to frame base, grids to `ContentSlot`.
+   VendorShop code done (frame owns close/drag/resize/focus); BP rework manual.
+2. Inventory + rest the same way, then delete `FocusableWindowWidget.*`,
+   `WindowVisibilityRule.h` + old spec, `b*Visible` flags in `UIManager`.
 3. `UIManager::HasModalWindowOpen/HasUIWindowOpen` delegate to `WindowManager`.

@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "UI/FocusableWindowWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
@@ -48,14 +47,17 @@ enum class EVendorTab : uint8
  *   Buy_Total_Text       UTextBlock  buy cart total price   (BindWidgetOptional)
  *   Sell_Total_Text      UTextBlock  sell cart total gold   (BindWidgetOptional)
  *   Status_Text          UTextBlock  result messages        (BindWidgetOptional)
- *   Close_Button         UButton                            (BindWidgetOptional)
  *   Buy_Confirm_Button   UButton                            (BindWidgetOptional)
  *   Sell_Confirm_Button  UButton                            (BindWidgetOptional)
  *   Buy_Clear_Button     UButton                            (BindWidgetOptional)
  *   Sell_Clear_Button    UButton                            (BindWidgetOptional)
  *   Sell_Junk_Button     UButton  sell all junk-marked rows (BindWidgetOptional)
  *   Player_Gold_Text     UTextBlock  player's current gold  (BindWidgetOptional)
- *   DragHandle           UWidget                            (BindWidgetOptional)
+ *
+ * Frame (from UWindowFrameWidget, bind in WBP_WindowFrame base):
+ *   FrameBorder/TitleText/CloseButton/TopSlot/ContentSlot/BottomSlot/FrameSizeBox/HeaderDragArea
+ * Content BPs place catalogue/cart grids into ContentSlot; frame handles
+ * close/drag/resize/focus. Close_Button/DragHandle legacy binds are gone.
  *
  * Set in Blueprint:
  *   VendorSlotClass     TSubclassOf<UVendorSlotWidget>
@@ -63,7 +65,7 @@ enum class EVendorTab : uint8
  *   TooltipWidget       UItemTooltipWidget* (optional, for hover tooltips)
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class PROTOTYPING_API UVendorShopWidget : public UFocusableWindowWidget
+class PROTOTYPING_API UVendorShopWidget : public UWindowFrameWidget
 {
     GENERATED_BODY()
 
@@ -126,10 +128,6 @@ protected:
 virtual void NativeConstruct() override;
 virtual void NativeDestruct() override;
 virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
-virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
-void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
 
     // Delegate handlers from managers
     UFUNCTION() void HandleVendorShopOpened(const FVendorShopData& ShopData);
@@ -189,13 +187,11 @@ void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UTextBlock* Buy_Total_Text      = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UTextBlock* Sell_Total_Text     = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UTextBlock* Status_Text         = nullptr;
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*    Close_Button        = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*    Buy_Confirm_Button  = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*    Sell_Confirm_Button = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*    Buy_Clear_Button    = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*    Sell_Clear_Button   = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UButton*    Sell_Junk_Button    = nullptr;
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UWidget*    DragHandle          = nullptr;
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) UTextBlock* Player_Gold_Text    = nullptr;
 
 private:
@@ -277,11 +273,6 @@ UPROPERTY() UVendorTooltipWidget* VendorTooltipWidget = nullptr;
 
     // Look up an item in CachedInventory by inventory item id and return its localised name
     FString ResolveItemNameFromInventory(int32 InventoryItemId) const;
-
-    // Drag
-    bool      bDragging               = false;
-    FVector2D DragOffset              = FVector2D::ZeroVector;
-    FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 
     UFUNCTION()
     void HandleLocaleChanged(const FString& NewLocale);

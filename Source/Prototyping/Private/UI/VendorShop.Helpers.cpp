@@ -127,7 +127,29 @@ FString UVendorShopWidget::ResolveItemNameFromInventory(int32 InventoryItemId) c
     return TEXT("Item");
 }
 
-// ---------------------------------------------------------------------------
-// Drag support
-// ---------------------------------------------------------------------------
+FText UVendorShopWidget::GetVendorErrorText(const FString& ErrorCode) const
+{
+    if (const UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (const ULocalizationSubsystem* Loc = GI->GetSubsystem<ULocalizationSubsystem>())
+        {
+            return Loc->GetVendorErrorText(ErrorCode);
+        }
+    }
+    FString Friendly = ErrorCode.Replace(TEXT("_"), TEXT(" "));
+    if (!Friendly.IsEmpty())
+        Friendly = Friendly.Left(1).ToUpper() + Friendly.Mid(1).ToLower();
+    return FText::FromString(Friendly);
+}
+
+void UVendorShopWidget::HandleLocaleChanged(const FString& NewLocale)
+{
+    if (GetVisibility() == ESlateVisibility::Visible && CachedShop.npcId > 0)
+    {
+        RefreshShopDisplay();
+        // Buyback names are localized client-side: rebuild from the cache.
+        if (ActiveTab == EVendorTab::Buyback)
+            RefreshBuybackDisplay();
+    }
+}
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/Window/WindowFrameWidget.h"
 #include "Components/GridPanel.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
@@ -39,7 +39,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInventoryVisibilityChanged, bool,
  * Main inventory UI widget that displays the player's inventory in a grid layout
  */
 UCLASS()
-class PROTOTYPING_API UInventoryWidget : public UUserWidget
+class PROTOTYPING_API UInventoryWidget : public UWindowFrameWidget
 {
 	GENERATED_BODY()
 
@@ -96,10 +96,9 @@ protected:
 	virtual void NativeDestruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
-	// ������ ��� ��������� �������
-	void UpdateWindowDragPosition(const FVector2D& ScreenCursorPos);
-
-	// �������������� ������� ����
+	// Frame drag/focus/resize live in UWindowFrameWidget. These overrides keep
+	// inventory-only behavior (tooltip/context/category) and delegate the
+	// frame gesture to Super first.
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
@@ -203,12 +202,6 @@ protected:
 	// ���������
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory UI")
 	float SlotGap = 5.f;           // ������ ����� ��������
-
-	UPROPERTY(meta = (BindWidget))
-	UTextBlock* InventoryTitle;
-
-	UPROPERTY(meta = (BindWidget))
-	UButton* CloseButton;
 
 	// Weight and slots display (numbers only: "45.2/100", "12/48".
 	// Captions/units are static BP texts so no English is hardcoded here).
@@ -351,18 +344,6 @@ protected:
 	double LastClickTime = 0.0;
 	int32 LastClickSlot = INDEX_NONE;
 	static constexpr double DoubleClickWindow = 0.5;
-
-	UPROPERTY(meta = (BindWidgetOptional))
-	UHorizontalBox* DragHandle = nullptr; // ������� ������/����� ���� (����� ����� ������)
-
-	bool bDragging = false;
-	FVector2D DragOffset = FVector2D::ZeroVector;
-	FMargin DragPadding = FMargin(0.f); // ��������� ������ �� �����
-
-	UPROPERTY()
-	FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
-
-	bool bHasSwitchedToAbsolute = false;
 
 private:
 	// Helper functions

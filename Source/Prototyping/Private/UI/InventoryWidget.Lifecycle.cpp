@@ -1,4 +1,5 @@
 #include "UI/InventoryWidget.h"
+#include "UI/Window/WindowManager.h"
 #include "Prototyping.h"
 #include "UI/InventorySlotWidget.h"
 #include "UI/InventoryCategoryWidget.h"
@@ -35,6 +36,9 @@ UInventoryWidget::UInventoryWidget(const FObjectInitializer& ObjectInitializer)
 
 void UInventoryWidget::NativeConstruct()
 {
+	WindowId = TEXT("Inventory");
+	WindowKind = EWindowKind::Modeless;
+	WindowTitle = FText::FromString(TEXT("Inventory"));
 	Super::NativeConstruct();
 
 
@@ -56,14 +60,14 @@ void UInventoryWidget::NativeConstruct()
 		const float Margin = 100.0f;
 
 	//	// ������� � ������ ������ ����: ������ (W - ������ ������� - ������), ����� (H - ������ ������� - ������)
-		CurrentViewportPosition = FVector2D(
+		const FVector2D BottomRight(
 			FMath::Max(0.f, VPSizeInit.X - Size.X - Margin),
 			FMath::Max(0.f, VPSizeInit.Y - Size.Y - Margin));
 
 		UE_LOG(LogGameplay, Warning, TEXT("InventoryWidget: Setting initial position to bottom-right: %s (Viewport: %dx%d, Size: %s)"),
-			*CurrentViewportPosition.ToString(), W, H, *Size.ToString());
+			*BottomRight.ToString(), W, H, *Size.ToString());
 
-		SetPositionInViewport(CurrentViewportPosition, false);
+		SetPositionInViewport(BottomRight, false);
 	}
 
 	//CurrentViewportPosition = FVector2D::ZeroVector;
@@ -170,10 +174,25 @@ void UInventoryWidget::NativeConstruct()
 
 	// Set initial visibility
 	SetInventoryVisible(bIsInventoryVisible);
+
+	if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+	{
+		if (UWindowManager* WM = GI->GetWindowManager())
+		{
+			WM->RegisterWindow(this);
+		}
+	}
 }
 
 void UInventoryWidget::NativeDestruct()
 {
+	if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+	{
+		if (UWindowManager* WM = GI->GetWindowManager())
+		{
+			WM->UnregisterWindow(this);
+		}
+	}
 	// Clean up tooltip
 	if (ItemTooltipWidget)
 	{

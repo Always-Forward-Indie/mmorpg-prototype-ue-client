@@ -43,8 +43,8 @@ frame / close / drag — it fills Top / Content / Bottom slots.
 
 ## Migration (next slices, legacy removal)
 
-1. Slice 2 VendorShop pilot: reparent to frame base, grids to `ContentSlot`.
-   VendorShop code done (frame owns close/drag/resize/focus); BP rework manual.
-2. Inventory + rest the same way, then delete `FocusableWindowWidget.*`,
+1. Slice 2 VendorShop + slice 3 Inventory on frame base (code done, BP rework by designer).
+   Frame owns close/drag/resize/focus; content keeps its logic.
+2. Rest of windows the same way, then delete `FocusableWindowWidget.*`,
    `WindowVisibilityRule.h` + old spec, `b*Visible` flags in `UIManager`.
 3. `UIManager::HasModalWindowOpen/HasUIWindowOpen` delegate to `WindowManager`.

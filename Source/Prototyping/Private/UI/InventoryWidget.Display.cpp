@@ -204,7 +204,6 @@ void UInventoryWidget::SetInventoryVisible(bool bVisible)
 
 	if (!bVisible)
 	{
-		bDragging = false;
 		HideTooltip();
 		CloseContextMenu();
 		CloseCategoryFilter();

@@ -181,7 +181,6 @@ void UUIManager::InitializeEmoteListWidget(UEmoteManager* InEmoteManager, UEmote
 
 void UUIManager::OnEmoteListVisibilityChanged()
 {
-	bEmoteListVisible = EmoteListWidget && EmoteListWidget->GetVisibility() == ESlateVisibility::Visible;
 	UpdateCursorAndInputMode();
 }
 

@@ -114,18 +114,7 @@ UUIManager::UUIManager()
 	bIsInitialized = false;
 	
 	// Initialize widget visibility tracking
-	bInventoryVisible = false;
-	bSkillsPanelVisible = false;
-	bHarvestLootVisible = false;
-	bDialogueVisible = false;
-	bQuestJournalVisible = false;
-	bVendorShopVisible = false;
-	bRepairShopVisible = false;
-	bSkillShopVisible = false;
-	bTradeVisible = false;
-	bEquipmentVisible = false;
-	bPlayerStatsVisible = false;
-	bBestiaryVisible = false;
+	// (frame windows report through UWindowManager — no local flags).
 	// bAltCursorActive = false starts with cursor hidden for free-look camera.
 	// Alt key toggles cursor visibility; UI windows force it visible.
 	bAltCursorActive = false;

@@ -3,7 +3,7 @@
 Single source of truth for all popup windows. Content never redraws
 frame / close / drag — it fills Top / Content / Bottom slots.
 
-## Files (slice 1, additive — legacy untouched)
+## Files
 
 - `Public/Utils/NetCore/WindowFrameRule.h` — pure predicates:
   `EWindowKind (Modal/Modeless/Popup/Screen)`, `EWindowSizePreset`,
@@ -18,33 +18,39 @@ frame / close / drag — it fills Top / Content / Bottom slots.
   `ApplyTheme()` runs in `NativePreConstruct` (designer) + `NativeConstruct` (game).
 - `Public/UI/Window/WindowManager.h` — `UWindowManager : UActorComponent`,
   owned by `UMyGameInstance` (`WindowManager = NewObject<UWindowManager>` in `Boot.cpp`,
-  world hooks in `WorldContexts.cpp`). Stack + `BringToFront/HasAnyOpen/HasModalOpen/GetTopWindow`.
+  world hooks in `WorldContexts.cpp`). Stack + `Register/Unregister/BringToFront/HasAnyOpen/HasModalOpen/GetTopWindow`.
+- Frame windows (all inherit the base now): Inventory, VendorShop, Trade,
+  Dialogue, Equipment, RepairShop, SkillShop, Titles, Reputation, EmoteList,
+  Bestiary, BestiaryEntry, QuestJournal, PlayerStats, AvailableSkills,
+  HarvestLoot, PlayerInspect, Settings, MessageBox.
+- Deleted legacy: `FocusableWindowWidget.*`, `Utils/NetCore/WindowVisibilityRule.h`
+  (+ old `MMO.UI.WindowVisibility` spec), per-window drag dupes
+  (`bDragging/DragOffset/UpdateWindowDragPosition/Close_Button/DragHandle`),
+  `UIManager` `b*Visible` flags + `BuildVisibilityMask` (cursor/modal/hover
+  now read the live `WindowManager` stack + widget visibility).
 
-## Editor setup (manual, once)
+## Behavior by kind (from `FWindowFrameRule`)
+
+- `Modal`: dim, blocks world, Esc closes, draggable, fixed size.
+  (Dialogue, Trade, HarvestLoot, MessageBox)
+- `Modeless`: no dim, draggable, resizable via `ResizeHandle`, toggled by its own key.
+  (everything else incl. Inventory, VendorShop, Equipment, Stats, Journal)
+- `Popup`: no X button, closes on Esc / focus loss, not draggable.
+- `Screen`: centered, blocks world, dim 0.7, not draggable/resizable.
+  (Settings)
+
+## Editor setup (manual, once — style in 1 place)
 
 1. Create folder `Content/UI/Theme`, DataAsset `DA_WindowTheme_Main` (class `WindowTheme`).
    Set `BackgroundBrush` image + margin (9-slice), tints, `HeaderHeight=36`, pads.
 2. Create `Content/Blueprints/UI/Window/WBP_WindowFrame` (parent `WindowFrameWidget`).
    Layout: `FrameSizeBox > FrameBorder > VerticalBox[ HeaderDragArea[ TitleText + CloseButton ], TopSlot, ContentSlot(ScrollBox), BottomSlot, ResizeHandle(bottom-right) ]`.
    Assign `Theme = DA_WindowTheme_Main`. Compile — canvas shows themed frame immediately.
-3. Content window: new BP with parent `WBP_WindowFrame` (or reparent existing),
-   fill `ContentSlot` with your grid/list, set `WindowId, WindowKind, SizePreset, WindowTitle`.
+3. Per window (all already reparented in C++; BP must match):
+   reparent `WBP_*` to `WBP_WindowFrame` (or set parent class to the matching
+   `U*Widget`), bind the frame parts from step 2, move catalogue/grid/list
+   content into `ContentSlot`, tabs/search into `TopSlot`, confirm buttons into
+   `BottomSlot`, set `WindowId, WindowKind, SizePreset, WindowTitle` in Details,
+   delete legacy `Close_Button/DragHandle/InventoryTitle` widgets.
    Per-instance tweaks only; style stays in the DataAsset.
-4. At runtime the widget registers in `WindowManager` (slice 2 wires auto-register;
-   slice 1: call `GetGameInstance()->GetWindowManager()->RegisterWindow(this)` in BP Construct
-   if you smoke-test early).
-
-## Behavior by kind (from `FWindowFrameRule`)
-
-- `Modal`: dim, blocks world, Esc closes, draggable, fixed size.
-- `Modeless`: no dim, draggable, resizable via `ResizeHandle`, toggled by its own key.
-- `Popup`: no X button, closes on Esc / focus loss, not draggable.
-- `Screen`: centered, blocks world, dim 0.7, not draggable/resizable.
-
-## Migration (next slices, legacy removal)
-
-1. Slice 2 VendorShop + slice 3 Inventory on frame base (code done, BP rework by designer).
-   Frame owns close/drag/resize/focus; content keeps its logic.
-2. Rest of windows the same way, then delete `FocusableWindowWidget.*`,
-   `WindowVisibilityRule.h` + old spec, `b*Visible` flags in `UIManager`.
-3. `UIManager::HasModalWindowOpen/HasUIWindowOpen` delegate to `WindowManager`.
+4. Registration is automatic (`NativeConstruct` → `WindowManager->RegisterWindow`).

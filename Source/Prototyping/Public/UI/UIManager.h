@@ -824,22 +824,7 @@ protected:
 	bool bPendingDeathScreen = false;
 	int32 PendingDeathScreenDebt = 0;
 
-	// Widget visibility tracking for cursor management
-	bool bInventoryVisible;
-	bool bSkillsPanelVisible;
-	bool bHarvestLootVisible;
-	bool bDialogueVisible;
-	bool bQuestJournalVisible;
-	bool bVendorShopVisible;
-	bool bRepairShopVisible;
-	bool bSkillShopVisible;
-	bool bTradeVisible;
-	bool bEquipmentVisible;
-	bool bPlayerStatsVisible;
-	bool bBestiaryVisible;
-	bool bTitlesVisible = false;
-	bool bReputationVisible = false;
-	bool bEmoteListVisible = false;
+	// Alt-cursor / menu / death state (not frame windows — owned here).
 	bool bAltCursorActive;
 	uint64 AltToggledFrame = 0;  // GFrameCounter guard for one toggle per frame
 	bool bGameMenuVisible;
@@ -881,10 +866,13 @@ public:
 private:
 	void EnsureInspectWidget();
 
-	// Last window-visibility mask seen by UpdateCursorAndInputMode. A diff means
+	// Last frame-window open state seen by UpdateCursorAndInputMode. A diff means
 	// a window opened/closed → WindowOpen/Close earcon + button-sound sweep.
-	// Alt-only toggles leave the mask unchanged (silent, by design).
-	uint32 LastWindowMaskForSound = 0;
+	// Alt-only toggles leave it unchanged (silent, by design).
+	bool bLastAnyOpenForSound = false;
+
+	/** Frame-window stack owned by the GameInstance (nullptr-safe before Init). */
+	class UWindowManager* GetWindowManager() const;
 
 	// Shared menu construction/presentation for the actor and id paths.
 	// Callers own gating (CanOpenMenu) and LastSocialTarget* bookkeeping.
@@ -969,8 +957,7 @@ private:
 	/** Dev diagnostic: logs WHO the registry sees (+ Slate's own hover chain). Throttled. */
 	void LogHoverBlocker(const UWidget* Blocker) const;
 
-	/** Builds the FWindowVisibilityRule mask from the b*Visible flags. */
-	uint32 BuildVisibilityMask() const;
+
 
 	/** Slate pre-input handler: toggles cursor on Alt press (fallback when Enhanced Input can't reach Alt). */
 	void OnPreInputKeyDown(const FKeyEvent& InKeyEvent);

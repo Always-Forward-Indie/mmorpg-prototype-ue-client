@@ -1,6 +1,6 @@
 #include "UI/UIManager.h"
 #include "Prototyping.h"
-#include "Utils/NetCore/WindowVisibilityRule.h"
+#include "UI/Window/WindowManager.h"
 #include "Blueprint/WidgetTree.h"
 #include "UI/InventoryWidget.h"
 #include "UI/ChatWidget.h"
@@ -105,7 +105,6 @@ static bool IsEffectivelyVisible(const UWidget* Widget)
 void UUIManager::OnAvailableSkillsVisibilityChanged(bool bIsVisible)
 {
 	// �������������� ��������� ��������� � ���������� ���������� �������
-	bSkillsPanelVisible = bIsVisible;
 	
 	// ��������� ������ � ����� �����
 	UpdateCursorAndInputMode();
@@ -163,7 +162,6 @@ void UUIManager::HandlePlayerInterfaceReady()
 
 void UUIManager::OnInventoryVisibilityChanged(bool bIsVisible)
 {
-	bInventoryVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Inventory visibility synced: %s"), 
@@ -172,7 +170,6 @@ void UUIManager::OnInventoryVisibilityChanged(bool bIsVisible)
 
 void UUIManager::OnHarvestLootVisibilityChanged(bool bIsVisible)
 {
-	bHarvestLootVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Harvest loot visibility synced: %s"), 
@@ -181,7 +178,6 @@ void UUIManager::OnHarvestLootVisibilityChanged(bool bIsVisible)
 
 void UUIManager::OnDialogueVisibilityChanged(bool bIsVisible)
 {
-	bDialogueVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Dialogue visibility synced: %s"), 
@@ -190,7 +186,6 @@ void UUIManager::OnDialogueVisibilityChanged(bool bIsVisible)
 
 void UUIManager::OnQuestJournalVisibilityChanged(bool bIsVisible)
 {
-	bQuestJournalVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Quest journal visibility synced: %s"), 
@@ -199,7 +194,6 @@ void UUIManager::OnQuestJournalVisibilityChanged(bool bIsVisible)
 
 void UUIManager::OnVendorShopVisibilityChanged(bool bIsVisible)
 {
-	bVendorShopVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Vendor shop visibility synced: %s"), 
@@ -208,7 +202,6 @@ void UUIManager::OnVendorShopVisibilityChanged(bool bIsVisible)
 
 void UUIManager::OnRepairShopVisibilityChanged(bool bIsVisible)
 {
-	bRepairShopVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Repair shop visibility synced: %s"), 
@@ -217,7 +210,6 @@ void UUIManager::OnRepairShopVisibilityChanged(bool bIsVisible)
 
 void UUIManager::OnSkillShopVisibilityChanged(bool bIsVisible)
 {
-	bSkillShopVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Skill shop visibility synced: %s"),
@@ -226,7 +218,6 @@ void UUIManager::OnSkillShopVisibilityChanged(bool bIsVisible)
 
 void UUIManager::OnTradeVisibilityChanged(bool bIsVisible)
 {
-	bTradeVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Trade visibility synced: %s"), 
@@ -235,7 +226,6 @@ void UUIManager::OnTradeVisibilityChanged(bool bIsVisible)
 
 void UUIManager::OnEquipmentVisibilityChanged(bool bIsVisible)
 {
-	bEquipmentVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Equipment visibility synced: %s"), 
@@ -244,30 +234,26 @@ void UUIManager::OnEquipmentVisibilityChanged(bool bIsVisible)
 
 void UUIManager::OnPlayerStatsVisibilityChanged()
 {
-	bPlayerStatsVisible = IsEffectivelyVisible(PlayerStatsWidget);
 	UpdateCursorAndInputMode();
-	
-	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Player stats visibility synced: %s"), 
-		bPlayerStatsVisible ? TEXT("Visible") : TEXT("Hidden"));
+
+	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Player stats visibility synced: %s"),
+		IsEffectivelyVisible(PlayerStatsWidget) ? TEXT("Visible") : TEXT("Hidden"));
 }
 
 void UUIManager::OnTitlesVisibilityChanged()
 {
-	bTitlesVisible = IsEffectivelyVisible(TitlesWidget);
 	UpdateCursorAndInputMode();
-	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Titles visibility synced: %s"), bTitlesVisible ? TEXT("Visible") : TEXT("Hidden"));
+	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Titles visibility synced: %s"), IsEffectivelyVisible(TitlesWidget) ? TEXT("Visible") : TEXT("Hidden"));
 }
 
 void UUIManager::OnReputationVisibilityChanged()
 {
-	bReputationVisible = IsEffectivelyVisible(ReputationWidget);
 	UpdateCursorAndInputMode();
-	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Reputation visibility synced: %s"), bReputationVisible ? TEXT("Visible") : TEXT("Hidden"));
+	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Reputation visibility synced: %s"), IsEffectivelyVisible(ReputationWidget) ? TEXT("Visible") : TEXT("Hidden"));
 }
 
 void UUIManager::OnBestiaryVisibilityChanged(bool bIsVisible)
 {
-	bBestiaryVisible = bIsVisible;
 	UpdateCursorAndInputMode();
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Bestiary visibility synced: %s"), 
@@ -307,13 +293,13 @@ void UUIManager::UpdateCursorAndInputMode()
 	}
 
 	// Window open/close earcons: every visibility mutation funnels through here,
-	// so a mask diff catches all windows in one spot (Alt-only toggles: no diff,
-	// no sound). Opening a window also sweeps button sounds over the fresh rows.
-	const uint32 WindowMask = BuildVisibilityMask();
-	if (WindowMask != LastWindowMaskForSound)
+	// so an open-state diff catches all windows in one spot (Alt-only toggles:
+	// no diff, no sound). Opening a window also sweeps button sounds over the fresh rows.
+	const bool bAnyOpen = HasUIWindowOpen();
+	if (bAnyOpen != bLastAnyOpenForSound)
 	{
-		const bool bOpened = (WindowMask & ~LastWindowMaskForSound) != 0;
-		LastWindowMaskForSound = WindowMask;
+		const bool bOpened = bAnyOpen && !bLastAnyOpenForSound;
+		bLastAnyOpenForSound = bAnyOpen;
 		if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetWorld()->GetGameInstance()))
 		{
 			if (GI->AudioManager)
@@ -336,41 +322,39 @@ void UUIManager::UpdateCursorAndInputMode()
 
 bool UUIManager::HasUIWindowOpen() const
 {
-	// True only when an actual panel window is open and consuming cursor input.
+	// True only when an actual frame window is open and consuming cursor input.
 	// Intentionally excludes bAltCursorActive so world interaction is never blocked
-	// just because the cursor is always shown. Policy lives in FWindowVisibilityRule.
-	return FWindowVisibilityRule::HasUIWindowOpen(BuildVisibilityMask());
-}
-
-uint32 UUIManager::BuildVisibilityMask() const
-{
-	using R = FWindowVisibilityRule;
-	uint32 Flags = 0;
-	if (bInventoryVisible)    Flags |= R::Inventory;
-	if (bSkillsPanelVisible)  Flags |= R::SkillsPanel;
-	if (bHarvestLootVisible)  Flags |= R::HarvestLoot;
-	if (bDialogueVisible)     Flags |= R::Dialogue;
-	if (bQuestJournalVisible) Flags |= R::QuestJournal;
-	if (bVendorShopVisible)   Flags |= R::VendorShop;
-	if (bRepairShopVisible)   Flags |= R::RepairShop;
-	if (bSkillShopVisible)    Flags |= R::SkillShop;
-	if (bTradeVisible)        Flags |= R::Trade;
-	if (bEquipmentVisible)    Flags |= R::Equipment;
-	if (bPlayerStatsVisible)  Flags |= R::PlayerStats;
-	if (bBestiaryVisible)     Flags |= R::Bestiary;
-	if (bTitlesVisible)       Flags |= R::Titles;
-	if (bReputationVisible)   Flags |= R::Reputation;
-	if (bEmoteListVisible)    Flags |= R::EmoteList;
-	return Flags;
+	// just because the cursor is always shown. Source of truth: WindowManager stack.
+	if (const UWindowManager* WM = GetWindowManager())
+	{
+		return WM->HasAnyOpen();
+	}
+	return false;
 }
 
 bool UUIManager::HasModalWindowOpen() const
 {
-	// Only windows that should fully block world interaction.
+	// Only modal frame windows fully block world interaction.
 	// Non-modal windows (inventory, stats, skills, etc.) let UMG hit-testing
 	// handle click-through: clicks on UI elements are consumed, clicks on
 	// transparent/empty areas pass through to the game world.
-	return FWindowVisibilityRule::HasModalWindowOpen(BuildVisibilityMask());
+	if (const UWindowManager* WM = GetWindowManager())
+	{
+		return WM->HasModalOpen();
+	}
+	return false;
+}
+
+UWindowManager* UUIManager::GetWindowManager() const
+{
+	if (const UWorld* World = GetWorld())
+	{
+		if (UMyGameInstance* GI = Cast<UMyGameInstance>(World->GetGameInstance()))
+		{
+			return GI->GetWindowManager();
+		}
+	}
+	return nullptr;
 }
 
 bool UUIManager::HasCursorOverWindowContent() const
@@ -433,28 +417,28 @@ const UWidget* UUIManager::FindBlockingWidget() const
 		UWidget* Mutable = const_cast<UWidget*>(W);
 		return DoesWidgetTreeHaveHoveredChild(Mutable, MousePos) ? W : nullptr;
 	};
-	auto Flagged = [&Hit](bool bFlag, const UWidget* W) -> const UWidget*
+	auto Flagged = [&Hit](const UWidget* W) -> const UWidget*
 	{
-		return (bFlag && W) ? Hit(W) : nullptr;
+		return IsEffectivelyVisible(W) ? Hit(W) : nullptr;
 	};
 
 	// Panel windows (flag-gated).
 	const UWidget* Roots[] = {
-		Flagged(bInventoryVisible, InventoryWidget),
-		Flagged(bSkillsPanelVisible, AvailableSkillsWidget),
-		Flagged(bHarvestLootVisible, HarvestLootWidget),
-		Flagged(bDialogueVisible, DialogueWidget),
-		Flagged(bQuestJournalVisible, QuestJournalWidget),
-		Flagged(bVendorShopVisible, VendorShopWidget),
-		Flagged(bRepairShopVisible, RepairShopWidget),
-		Flagged(bSkillShopVisible, SkillShopWidget),
-		Flagged(bTradeVisible, TradeWidget),
-		Flagged(bEquipmentVisible, EquipmentWidget),
-		Flagged(bPlayerStatsVisible, PlayerStatsWidget),
-		Flagged(bBestiaryVisible, BestiaryWidget),
-		Flagged(bTitlesVisible, TitlesWidget),
-		Flagged(bReputationVisible, ReputationWidget),
-		Flagged(bEmoteListVisible, EmoteListWidget),
+		Flagged(InventoryWidget),
+		Flagged(AvailableSkillsWidget),
+		Flagged(HarvestLootWidget),
+		Flagged(DialogueWidget),
+		Flagged(QuestJournalWidget),
+		Flagged(VendorShopWidget),
+		Flagged(RepairShopWidget),
+		Flagged(SkillShopWidget),
+		Flagged(TradeWidget),
+		Flagged(EquipmentWidget),
+		Flagged(PlayerStatsWidget),
+		Flagged(BestiaryWidget),
+		Flagged(TitlesWidget),
+		Flagged(ReputationWidget),
+		Flagged(EmoteListWidget),
 		// Always-on HUD roots + dialogs (their instances are
 		// SelfHitTestInvisible: only genuinely Visible content matches).
 		Hit(ChatWidget),
@@ -557,22 +541,22 @@ void UUIManager::LogHoverBlocker(const UWidget* Blocker) const
 
 int32 UUIManager::GetActiveInteractionNpcId() const
 {
-	if (bDialogueVisible && DialogueWidget)
+	if (IsEffectivelyVisible(DialogueWidget))
 	{
 		const int32 Id = DialogueWidget->GetCurrentSpeakerNpcId();
 		if (Id > 0) return Id;
 	}
-	if (bVendorShopVisible && VendorShopWidget)
+	if (IsEffectivelyVisible(VendorShopWidget))
 	{
 		const int32 Id = VendorShopWidget->GetActiveNpcId();
 		if (Id > 0) return Id;
 	}
-	if (bRepairShopVisible && RepairShopWidget)
+	if (IsEffectivelyVisible(RepairShopWidget))
 	{
 		const int32 Id = RepairShopWidget->GetActiveNpcId();
 		if (Id > 0) return Id;
 	}
-	if (bSkillShopVisible && SkillShopWidget)
+	if (IsEffectivelyVisible(SkillShopWidget))
 	{
 		const int32 Id = SkillShopWidget->GetActiveNpcId();
 		if (Id > 0) return Id;
@@ -583,28 +567,26 @@ int32 UUIManager::GetActiveInteractionNpcId() const
 void UUIManager::ForceCloseAllNPCWindows(UDialogueManager* DlgMgr)
 {
 	// Close dialogue: send server packet then hide widget immediately.
-	if (bDialogueVisible && DialogueWidget)
+	if (IsEffectivelyVisible(DialogueWidget))
 	{
 		if (DlgMgr && DlgMgr->IsDialogueActive())
 			DlgMgr->CloseDialogue();
 		DialogueWidget->HideDialogue();
 	}
 	// Close shops (each CloseShop also handles the NPC farewell-window counter).
-	if (bVendorShopVisible && VendorShopWidget)
+	if (IsEffectivelyVisible(VendorShopWidget))
 		VendorShopWidget->CloseShop();
-	if (bRepairShopVisible && RepairShopWidget)
+	if (IsEffectivelyVisible(RepairShopWidget))
 		RepairShopWidget->CloseShop();
-	if (bSkillShopVisible && SkillShopWidget)
+	if (IsEffectivelyVisible(SkillShopWidget))
 		SkillShopWidget->CloseShop();
 }
 
 bool UUIManager::ShouldShowCursor() const
 {
-	// Show cursor if any UI element is open or alt-cursor is active
-	bool bAnyWidgetVisible = bInventoryVisible || bSkillsPanelVisible || bHarvestLootVisible 
-		|| bDialogueVisible || bQuestJournalVisible
-		|| bVendorShopVisible || bRepairShopVisible || bSkillShopVisible || bTradeVisible || bEquipmentVisible
-		|| bPlayerStatsVisible || bBestiaryVisible || bTitlesVisible || bReputationVisible || bEmoteListVisible
+	// Show cursor if any UI element is open or alt-cursor is active.
+	// Frame windows report through the WindowManager stack (HasUIWindowOpen).
+	bool bAnyWidgetVisible = HasUIWindowOpen()
 		|| bAltCursorActive || bGameMenuVisible || bDeathScreenVisible;
 	
 	UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Cursor check -> Show: %s"),

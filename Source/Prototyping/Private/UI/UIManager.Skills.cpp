@@ -89,18 +89,12 @@ void UUIManager::ToggleInventory()
 
 	if (InventoryManager)
 	{
-		// ��������� ��������� ��������� ���������
-		bool bWasVisible = bInventoryVisible;
 		InventoryManager->ToggleInventoryUI();
-		
-		// ���������� ����� ��������� (����������� ����������)
-		bInventoryVisible = !bWasVisible;
-		
-		// ��������� ������ � ����� �����
+
+		// Cursor/input follows live widget visibility (WindowManager stack).
 		UpdateCursorAndInputMode();
-		
-		UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Toggled inventory UI - now %s"), 
-			bInventoryVisible ? TEXT("visible") : TEXT("hidden"));
+
+		UE_LOG(LogGameplay, Verbose, TEXT("UIManager: Toggled inventory UI"));
 	}
 }
 

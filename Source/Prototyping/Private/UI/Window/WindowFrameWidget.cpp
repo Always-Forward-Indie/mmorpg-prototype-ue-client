@@ -162,7 +162,13 @@ FReply UWindowFrameWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, 
 	if (bEffDraggable && (!IsValid(HeaderDragArea) || IsPressOnHandle(HeaderDragArea, ScreenCursor)))
 	{
 		const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-		DragOffset = ScreenCursor / Scale - CurrentViewportPosition;
+		const FVector2D CursorVP = ScreenCursor / Scale;
+		// Anchor to the live on-screen position, never to a stale tracker:
+		// without this the first drag jumps (tracker starts at 0,0 while the
+		// BP canvas/anchors may have placed the window elsewhere).
+		const FVector2D TopLeftVP = GetCachedGeometry().GetAbsolutePosition() / Scale;
+		DragOffset = CursorVP - TopLeftVP;
+		CurrentViewportPosition = TopLeftVP;
 		bDragging = true;
 		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
 		{

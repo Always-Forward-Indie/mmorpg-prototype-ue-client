@@ -1,0 +1,155 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Utils/NetCore/WindowFrameRule.h"
+#include "WindowFrameWidget.generated.h"
+
+class UBorder;
+class UButton;
+class UNamedSlot;
+class USizeBox;
+class UTextBlock;
+class UWindowTheme;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFrameFocusRequested, UUserWidget*, Widget);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFrameClosed, UUserWidget*, Widget);
+
+/**
+ * Reusable window frame: background + header + Top/Content/Bottom slots.
+ * Content BPs inherit and fill the slots; they never redraw frame/close/drag.
+ * Theme comes from UWindowTheme and is applied in PreConstruct so the
+ * designer canvas matches the game. No legacy drag copies in content.
+ */
+UCLASS(Abstract, BlueprintType, Blueprintable)
+class PROTOTYPING_API UWindowFrameWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	/** Focus request for WindowManager Z-order (same contract as legacy). */
+	UPROPERTY(BlueprintAssignable, Category = "Window|Frame")
+	FOnFrameFocusRequested OnWindowFocusRequested;
+
+	UPROPERTY(BlueprintAssignable, Category = "Window|Frame")
+	FOnFrameClosed OnWindowClosed;
+
+	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
+	void SetTitle(const FText& InTitle);
+
+	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
+	void SetKind(EWindowKind InKind);
+
+	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
+	void SetTheme(UWindowTheme* InTheme);
+
+	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
+	void CloseWindow();
+
+	/** Push a content widget into the main slot (composition path). */
+	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
+	void SetContent(UWidget* InContent);
+
+	/** Re-apply theme + kind defaults. Called by PreConstruct/Construct. */
+	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
+	void ApplyTheme();
+
+protected:
+	virtual void NativePreConstruct() override;
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+	virtual FReply NativeOnPreviewMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+
+	void UpdateDragPosition(const FVector2D& ScreenCursorPos);
+	bool IsPressOnHandle(const UWidget* Handle, const FVector2D& ScreenPos) const;
+	FVector2D ResolveDefaultSize() const;
+
+protected:
+	// Frame parts (bind in WBP_WindowFrame; content BPs get them for free).
+	UPROPERTY(meta = (BindWidget))
+	UBorder* FrameBorder = nullptr;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* TitleText = nullptr;
+
+	UPROPERTY(meta = (BindWidget))
+	UButton* CloseButton = nullptr;
+
+	UPROPERTY(meta = (BindWidget))
+	UNamedSlot* TopSlot = nullptr;
+
+	UPROPERTY(meta = (BindWidget))
+	UNamedSlot* ContentSlot = nullptr;
+
+	UPROPERTY(meta = (BindWidget))
+	UNamedSlot* BottomSlot = nullptr;
+
+	UPROPERTY(meta = (BindWidget))
+	USizeBox* FrameSizeBox = nullptr;
+
+	UPROPERTY(meta = (BindWidget))
+	UWidget* HeaderDragArea = nullptr;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	UWidget* ResizeHandle = nullptr;
+
+public:
+	/** Stable id for size/pos persistence + manager stack. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	FName WindowId = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	EWindowKind WindowKind = EWindowKind::Modeless;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	EWindowSizePreset SizePreset = EWindowSizePreset::Medium;
+
+	/** Used only when SizePreset == Custom. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window", meta = (EditCondition = "SizePreset == EWindowSizePreset::Custom"))
+	FVector2D CustomSize = FVector2D(720.0f, 480.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	FVector2D MinSize = FVector2D(320.0f, 200.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	FText WindowTitle;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	UWindowTheme* Theme = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Sections")
+	bool bShowHeader = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Sections")
+	bool bShowTop = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Sections")
+	bool bShowBottom = true;
+
+	/** When false, closable/draggable/resizable derive from WindowKind. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Behavior")
+	bool bOverrideBehavior = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Behavior", meta = (EditCondition = "bOverrideBehavior"))
+	bool bClosable = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Behavior", meta = (EditCondition = "bOverrideBehavior"))
+	bool bDraggable = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Behavior", meta = (EditCondition = "bOverrideBehavior"))
+	bool bResizable = true;
+
+private:
+	bool bDragging = false;
+	bool bResizing = false;
+	FVector2D DragOffset = FVector2D::ZeroVector;
+	FVector2D ResizeStartSize = FVector2D::ZeroVector;
+	FVector2D ResizeStartCursor = FVector2D::ZeroVector;
+	FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
+
+	UFUNCTION()
+	void HandleCloseClicked();
+};

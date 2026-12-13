@@ -1,0 +1,59 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "WindowManager.generated.h"
+
+class UWindowFrameWidget;
+
+/**
+ * Single owner of the window stack: Z-order, modal queries, Esc routing.
+ * Created and owned by UMyGameInstance. Content widgets register on construct.
+ * UIManager keeps its toggles for now; migration moves them here slice by slice.
+ */
+UCLASS(BlueprintType, Blueprintable)
+class PROTOTYPING_API UWindowManager : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UWindowManager();
+
+	UFUNCTION(BlueprintCallable, Category = "Window")
+	void RegisterWindow(UWindowFrameWidget* Window);
+
+	UFUNCTION(BlueprintCallable, Category = "Window")
+	void UnregisterWindow(UWindowFrameWidget* Window);
+
+	UFUNCTION(BlueprintCallable, Category = "Window")
+	void BringToFront(UWindowFrameWidget* Window);
+
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Window")
+	bool HasAnyOpen() const;
+
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Window")
+	bool HasModalOpen() const;
+
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Window")
+	UWindowFrameWidget* GetTopWindow() const;
+
+	/** World-context hooks for the PreLoadMap / PostLoadMap flow. */
+	void SetWorldContext(UWorld* InWorld) { WorldContext = InWorld; }
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+	UPROPERTY()
+	TArray<UWindowFrameWidget*> WindowStack;
+
+	UPROPERTY()
+	TWeakObjectPtr<UWorld> WorldContext;
+
+	UFUNCTION()
+	void HandleFrameFocus(UUserWidget* Widget);
+
+	UFUNCTION()
+	void HandleFrameClosed(UUserWidget* Widget);
+};

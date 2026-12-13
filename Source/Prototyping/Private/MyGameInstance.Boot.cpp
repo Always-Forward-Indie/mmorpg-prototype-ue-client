@@ -79,6 +79,7 @@
 #include "Gameplay/SkillShop/SkillShopNetworkHandler.h"
 #include "Gameplay/Characters/CharacterPreviewManager.h"
 #include "Gameplay/LoginLevel/LoginLevelSetupActor.h"
+#include "UI/Window/WindowManager.h"
 
 #include "Gameplay/Bestiary/BestiaryNetworkHandler.h"
 #include "Gameplay/Chat/ChatManager.h"
@@ -272,6 +273,9 @@ UE_LOG(LogGameplay, Warning, TEXT("GameInstance: DevMode level override '%s'"), 
 
 	// Key remapping (IMC_Player overrides, persisted in Game.ini).
 	KeybindManager = NewObject<UKeybindManager>(this);
+
+	// Window stack for UWindowFrameWidget (Z-order, modal queries).
+	WindowManager = NewObject<UWindowManager>(this);
 
 	// Initialize time sync service
 	TimeSyncService = NewObject<UTimeSyncService>(this);

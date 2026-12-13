@@ -73,6 +73,7 @@
 #include "Gameplay/SkillShop/SkillShopNetworkHandler.h"
 #include "Gameplay/Characters/CharacterPreviewManager.h"
 #include "Gameplay/LoginLevel/LoginLevelSetupActor.h"
+#include "UI/Window/WindowManager.h"
 
 #include "Gameplay/Bestiary/BestiaryNetworkHandler.h"
 #include "Gameplay/Chat/ChatManager.h"
@@ -147,6 +148,7 @@ void UMyGameInstance::InvalidateManagerWorldContexts(const FString& /*MapName*/)
 	if (NPCManager)          { NPCManager->SetWorldContext(nullptr); NPCManager->ClearWorldState(); }
 	if (WorldObjectManager)  { WorldObjectManager->SetWorldContext(nullptr); WorldObjectManager->ClearWorldState(); }
 	if (TimeSyncService)     { TimeSyncService->SetWorldContext(nullptr); }
+	if (WindowManager)       { WindowManager->SetWorldContext(nullptr); }
 	// Snapshot active cooldowns in old-world seconds BEFORE the world goes
 	// away; the new world's clock restarts near zero, so raw endTimes would
 	// read as permanently on cooldown. Re-anchored in RefreshManagerWorldContexts.
@@ -222,6 +224,7 @@ void UMyGameInstance::RefreshManagerWorldContexts()
 	if (NPCManager) { NPCManager->SetWorldContext(World); }
 	if (WorldObjectManager) { WorldObjectManager->SetWorldContext(World); }
 	if (TimeSyncService) { TimeSyncService->SetWorldContext(World); }
+	if (WindowManager) { WindowManager->SetWorldContext(World); }
 	// Re-anchor travel-persisted cooldowns to the new world's clock (it
 	// restarted near zero; raw old-world endTimes would read as stuck).
 	if (PlayerSkillManager) { PlayerSkillManager->ApplyTravelCooldownSnapshot(); }

@@ -12,6 +12,7 @@
 // so it only names manager/widget/actor types — definitions live in the
 // .cpps that use them. Keeps incremental builds fast.
 class UNetworkManager;
+class UWindowManager;
 class UPingManager;
 class UAuthenticationManager;
 class UPlayerManager;
@@ -660,6 +661,10 @@ public:
 	// Idle timeout manager
 	UPROPERTY()
 	class UIdleTimeoutManager* IdleTimeoutManager;
+
+	// Window stack: Z-order, modal queries, Esc routing for UWindowFrameWidget.
+	UPROPERTY()
+	UWindowManager* WindowManager = nullptr;
 
 	// Client protocol version — sent to server for compatibility checking.
 	// Format: MAJOR.MINOR.PATCH (SemVer). Change in BP_MyGameInstance defaults.
@@ -1367,6 +1372,10 @@ public:
 		// World Object manager
 		UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Game Instance|Managers")
 		class UWorldObjectManager* GetWorldObjectManager() const { return WorldObjectManager; }
+
+		// Window stack (UWindowFrameWidget registry)
+		UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Game Instance|Managers")
+		UWindowManager* GetWindowManager() const { return WindowManager; }
 
 	// Localization data asset (assign in Blueprint defaults ? all locale DataTables)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Localization")

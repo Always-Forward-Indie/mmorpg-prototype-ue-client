@@ -17,22 +17,18 @@
 
 void UHarvestLootWidget::CreateLootItemWidgets()
 {
-	UPanelWidget* Container = GetLootContainer();
-	if (!Container || !LootItemWidgetClass)
+	if (!WrapBox_LootItems || !LootItemWidgetClass)
 	{
 		UE_LOG(LogGameplay, Error, TEXT("HarvestLootWidget: Missing required components for creating loot widgets"));
 		return;
 	}
 
 	// Clear existing widgets
-	Container->ClearChildren();
+	WrapBox_LootItems->ClearChildren();
 	LootItemWidgets.Empty();
 
-	// Configure WrapBox if using grid layout
-	if (bUseGridLayout && WrapBox_LootItems)
-	{
-		WrapBox_LootItems->SetInnerSlotPadding(FVector2D(SlotGap, SlotGap));
-	}
+	// Grid of squares
+	WrapBox_LootItems->SetInnerSlotPadding(FVector2D(SlotGap, SlotGap));
 
 	// Create widgets for each loot item
 	for (const FHarvestItemStruct& LootItem : CurrentLootItems)
@@ -49,37 +45,28 @@ void UHarvestLootWidget::CreateLootItemWidgets()
 			// Bind hover events for tooltip
 			ItemWidget->OnItemHovered.AddDynamic(this, &UHarvestLootWidget::OnItemHovered);
 			
-			// Add to container
-			if (bUseGridLayout && WrapBox_LootItems)
+			// Grid of squares in WrapBox
+			if (UWrapBoxSlot* WrapSlot = WrapBox_LootItems->AddChildToWrapBox(ItemWidget))
 			{
-				// Add to WrapBox with slot configuration
-				if (UWrapBoxSlot* WrapSlot = WrapBox_LootItems->AddChildToWrapBox(ItemWidget))
-				{
-					WrapSlot->SetPadding(FMargin(SlotGap));
-					WrapSlot->SetHorizontalAlignment(HAlign_Left);
-					WrapSlot->SetVerticalAlignment(VAlign_Top);
-					WrapSlot->SetFillEmptySpace(false);
-				}
-			}
-			else if (ScrollBox_LootItems)
-			{
-				// Add to ScrollBox
-				ScrollBox_LootItems->AddChild(ItemWidget);
+				WrapSlot->SetPadding(FMargin(SlotGap));
+				WrapSlot->SetHorizontalAlignment(HAlign_Left);
+				WrapSlot->SetVerticalAlignment(VAlign_Top);
+				WrapSlot->SetFillEmptySpace(false);
 			}
 			
 			LootItemWidgets.Add(ItemWidget);
 		}
 	}
 
-	UE_LOG(LogGameplay, Verbose, TEXT("HarvestLootWidget: Created %d loot item widgets using %s layout"), 
-		LootItemWidgets.Num(), bUseGridLayout ? TEXT("Grid") : TEXT("List"));
+	UE_LOG(LogGameplay, Verbose, TEXT("HarvestLootWidget: Created %d loot item widgets using Grid layout"),
+		LootItemWidgets.Num());
 
 	// Global button sounds on freshly built rows (idempotent, null-safe).
 	if (UMyGameInstance* AudioGI = Cast<UMyGameInstance>(GetGameInstance()))
 	{
 		if (AudioGI->AudioManager)
 		{
-			AudioGI->AudioManager->ApplyButtonSoundsToSubtree(Container);
+			AudioGI->AudioManager->ApplyButtonSoundsToSubtree(WrapBox_LootItems);
 		}
 	}
 }

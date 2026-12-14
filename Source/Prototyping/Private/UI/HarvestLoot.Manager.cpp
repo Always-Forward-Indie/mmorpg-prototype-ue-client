@@ -79,10 +79,7 @@ void UHarvestLootWidget::InitializeWidget()
 {
 	UE_LOG(LogGameplay, Verbose, TEXT("HarvestLootWidget: InitializeWidget called"));
 
-	if (TextBlock_Title)
-	{
-		TextBlock_Title->SetText(LOCTEXT("HarvestLoot", "Harvest Loot"));
-	}
+	SetTitle(WindowTitle);
 
 	UpdateItemCountDisplay();
 	HideWidget();

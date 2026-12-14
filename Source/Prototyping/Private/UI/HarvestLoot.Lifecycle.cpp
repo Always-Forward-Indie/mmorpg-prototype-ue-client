@@ -18,6 +18,7 @@ void UHarvestLootWidget::NativeConstruct()
 {
 	WindowId = TEXT("HarvestLoot");
 	WindowKind = EWindowKind::Modal;
+	WindowTitle = NSLOCTEXT("HarvestLoot", "Title", "Harvest Loot");
 	Super::NativeConstruct();
 
 	bIsVisible = false;
@@ -58,15 +59,16 @@ void UHarvestLootWidget::NativeConstruct()
 		}
 	}
 
-	// Bind button events
+	// Bind button events (frame CloseButton hides via OnCloseClicked)
 	if (Button_PickupAll)
 	{
 		Button_PickupAll->OnClicked.AddDynamic(this, &UHarvestLootWidget::OnPickupAllClicked);
 	}
 
-	if (Button_Close)
+	if (CloseButton)
 	{
-		Button_Close->OnClicked.AddDynamic(this, &UHarvestLootWidget::OnCloseClicked);
+		CloseButton->OnClicked.RemoveDynamic(this, &UHarvestLootWidget::OnCloseClicked);
+		CloseButton->OnClicked.AddDynamic(this, &UHarvestLootWidget::OnCloseClicked);
 	}
 
 	// Create tooltip widget if class is set

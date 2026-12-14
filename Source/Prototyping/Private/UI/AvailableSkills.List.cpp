@@ -27,8 +27,7 @@ void UAvailableSkillsWidget::PopulateSkillList(const TArray<FPlayerSkillData>& S
 {
     ClearSkillList();
 
-    UPanelWidget* Container = GetSkillContainer();
-    if (!Container)
+    if (!WrapBox_SkillItems)
     {
         UE_LOG(LogGameplay, Error, TEXT("AvailableSkillsWidget: No skill container found"));
         return;
@@ -36,11 +35,8 @@ void UAvailableSkillsWidget::PopulateSkillList(const TArray<FPlayerSkillData>& S
 
     int32 DisplayedSkillCount = 0;
 
-    // Configure WrapBox if using grid layout
-    if (bUseGridLayout && WrapBox_SkillItems)
-    {
-        WrapBox_SkillItems->SetInnerSlotPadding(FVector2D(SlotGap, SlotGap));
-    }
+    // Configure WrapBox grid of squares
+    WrapBox_SkillItems->SetInnerSlotPadding(FVector2D(SlotGap, SlotGap));
 
     for (const FPlayerSkillData& SkillData : Skills)
     {
@@ -54,21 +50,13 @@ void UAvailableSkillsWidget::PopulateSkillList(const TArray<FPlayerSkillData>& S
         {
             SkillItemWidgets.Add(SkillItemWidget);
             
-            if (bUseGridLayout && WrapBox_SkillItems)
+            // Grid of squares in WrapBox
+            if (UWrapBoxSlot* WrapSlot = WrapBox_SkillItems->AddChildToWrapBox(SkillItemWidget))
             {
-                // Add to WrapBox with slot configuration
-                if (UWrapBoxSlot* WrapSlot = WrapBox_SkillItems->AddChildToWrapBox(SkillItemWidget))
-                {
-                    WrapSlot->SetPadding(FMargin(SlotGap));
-                    WrapSlot->SetHorizontalAlignment(HAlign_Left);
-                    WrapSlot->SetVerticalAlignment(VAlign_Top);
-                    WrapSlot->SetFillEmptySpace(false);
-                }
-            }
-            else if (ScrollBox_SkillItems)
-            {
-                // Add to ScrollBox
-                ScrollBox_SkillItems->AddChild(SkillItemWidget);
+                WrapSlot->SetPadding(FMargin(SlotGap));
+                WrapSlot->SetHorizontalAlignment(HAlign_Left);
+                WrapSlot->SetVerticalAlignment(VAlign_Top);
+                WrapSlot->SetFillEmptySpace(false);
             }
             
             DisplayedSkillCount++;
@@ -76,25 +64,24 @@ void UAvailableSkillsWidget::PopulateSkillList(const TArray<FPlayerSkillData>& S
     }
 
     UpdateSkillCountDisplay();
-    UE_LOG(LogGameplay, Verbose, TEXT("AvailableSkillsWidget: Populated %d skills using %s layout"), 
-        DisplayedSkillCount, bUseGridLayout ? TEXT("Grid") : TEXT("List"));
+    UE_LOG(LogGameplay, Verbose, TEXT("AvailableSkillsWidget: Populated %d skills using Grid layout"),
+        DisplayedSkillCount);
 
     // Global button sounds on freshly built rows (idempotent, null-safe).
     if (UMyGameInstance* AudioGI = Cast<UMyGameInstance>(GetGameInstance()))
     {
         if (AudioGI->AudioManager)
         {
-            AudioGI->AudioManager->ApplyButtonSoundsToSubtree(Container);
+            AudioGI->AudioManager->ApplyButtonSoundsToSubtree(WrapBox_SkillItems);
         }
     }
 }
 
 void UAvailableSkillsWidget::ClearSkillList()
 {
-    UPanelWidget* Container = GetSkillContainer();
-    if (Container)
+    if (WrapBox_SkillItems)
     {
-        Container->ClearChildren();
+        WrapBox_SkillItems->ClearChildren();
     }
 
     SkillItemWidgets.Empty();
@@ -113,11 +100,8 @@ USkillItemWidget* UAvailableSkillsWidget::CreateSkillItemWidget(const FPlayerSki
     {
         ItemWidget->SetSkillData(SkillData);
         
-        // Configure for grid layout if enabled
-        if (bUseGridLayout)
-        {
-            ItemWidget->SetSlotSize(SlotSize.X); // Use X component for both width and height in grid
-        }
+        // Grid of squares: uniform slot size
+        ItemWidget->SetSlotSize(SlotSize.X); // Use X component for both width and height in grid
         
         ItemWidget->OnSkillItemClicked.AddDynamic(this, &UAvailableSkillsWidget::OnSkillItemClicked);
         ItemWidget->OnSkillItemHovered.AddDynamic(this, &UAvailableSkillsWidget::OnSkillItemHovered);

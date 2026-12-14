@@ -5,9 +5,7 @@
 //   TabContentSwitcher  — WidgetSwitcher, one slot per settings category
 //   Tab_AudioButton     — Button, switches to the Audio panel (slot 0)
 //   AudioSettingsPanel  — UAudioSettingsWidget subclass, placed in slot 0
-//
-// Optional:
-//   Button_Close        — Button, hides the window
+// Frame (UWindowFrameWidget) owns Title + CloseButton: no Button_Close here.
 //
 // Tabs Graphics / Language / Controls follow the Audio pattern (button +
 // panel in the matching switcher slot); all three are BindWidgetOptional
@@ -57,12 +55,12 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSettingsWindowClosed);
  *     │    └─ Tab_AudioButton  (Button)
  *     ├─ TabContentSwitcher  (WidgetSwitcher)
  *     │    └─ slot 0 → AudioSettingsPanel  (WBP_AudioSettings child)
- *     └─ Button_Close  (Button, optional)
+ *   └─ (frame CloseButton closes + saves, see CloseSettings)
  *
  * Flow:
  *   GameInstance calls OpenSettings()   → window becomes visible, Audio tab active.
  *   Player clicks a tab button          → SwitchToTab() changes the visible panel.
- *   Player clicks Button_Close          → CloseSettings() hides the window.
+ *   Player clicks frame CloseButton → CloseSettings() saves + hides the window.
  *   OnTabChanged (BlueprintNativeEvent) → BP updates tab button visual states.
  */
 UCLASS(BlueprintType, Blueprintable)
@@ -134,7 +132,7 @@ protected:
      *
      * NOTE: the panel's own Apply/Close/Reset buttons can be hidden in BP since
      * the settings window manages visibility. Slider changes are applied live;
-     * closing the window via Button_Close saves any pending changes automatically.
+     * closing the window via frame CloseButton saves any pending changes automatically.
      */
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
     UAudioSettingsWidget* AudioSettingsPanel;
@@ -180,17 +178,11 @@ protected:
      * Keybind panel — a UKeybindWidget placed as the FOURTH child (slot 3)
      * of TabContentSwitcher. Set its bManageViewportPlacement=false in
      * Details (viewport placement is meaningless inside a switcher slot)
-     * and leave its Close button unbound (settings has Button_Close).
+     * and leave its Close button unbound (frame owns close).
      * UIManager binds the local player on open; SwitchToTab refreshes rows.
      */
     UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
     UKeybindWidget* ControlsPanel;
-
-    // ── Optional bound widgets ─────────────────────────────────────────────
-
-    /** Closes the settings window. */
-    UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
-    UButton* Button_Close;
 
 public:
     /** Embedded Controls panel (null when the BP has no Controls tab). */

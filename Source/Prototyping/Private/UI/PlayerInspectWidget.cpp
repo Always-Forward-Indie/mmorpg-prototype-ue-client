@@ -21,25 +21,26 @@ void UPlayerInspectWidget::NativeConstruct()
 	WindowKind = EWindowKind::Modeless;
 	Super::NativeConstruct();
 
-	// Blueprint layout wins when bound — including placement: the BP root
-	// carries its own anchors, so code must not override them. The code
-	// fallback positions itself because it has no designer layout.
+	// Blueprint content wins when bound. Frame owns Title + CloseButton.
 	if (!bWired)
 	{
 		bWired = true;
-		if (Inspect_Title_Text || Inspect_Gear_Box || Inspect_Close_Btn)
+		if (Inspect_Gear_Box)
 		{
-			HeaderText = Inspect_Title_Text;
 			GearBox = Inspect_Gear_Box;
-			if (Inspect_Close_Btn)
-				Inspect_Close_Btn->OnClicked.AddDynamic(this, &UPlayerInspectWidget::HideInspect);
+			HeaderText = nullptr;
 		}
 		else
 		{
-			BuildLayout(); // wires its own close button
+			BuildLayout(); // wires its own close button (headless fallback)
 			SetAnchorsInViewport(FAnchors(0.f, 0.5f));
 			SetAlignmentInViewport(FVector2D(0.f, 0.5f));
 			SetPositionInViewport(WindowPosition, false);
+		}
+		if (CloseButton)
+		{
+			CloseButton->OnClicked.RemoveDynamic(this, &UPlayerInspectWidget::HideInspect);
+			CloseButton->OnClicked.AddDynamic(this, &UPlayerInspectWidget::HideInspect);
 		}
 	}
 	SetVisibility(ESlateVisibility::Collapsed);
@@ -98,6 +99,7 @@ void UPlayerInspectWidget::ShowInspect(const FPlayerInspectData& Data)
 	const FString Head = Data.CharacterLevel > 0
 		? FString::Printf(TEXT("%s  [%d]  %s"), *Data.CharacterName, Data.CharacterLevel, *Data.ClassSlug)
 		: Data.CharacterName;
+	SetTitle(FText::FromString(Head));
 	if (HeaderText)
 		HeaderText->SetText(FText::FromString(Head));
 

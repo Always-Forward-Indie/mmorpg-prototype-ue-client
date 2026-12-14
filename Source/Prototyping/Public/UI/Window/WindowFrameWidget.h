@@ -72,7 +72,7 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UBorder* FrameBorder = nullptr;
 
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(meta = (BindWidgetOptional))
 	UTextBlock* TitleText = nullptr;
 
 	UPROPERTY(meta = (BindWidget))

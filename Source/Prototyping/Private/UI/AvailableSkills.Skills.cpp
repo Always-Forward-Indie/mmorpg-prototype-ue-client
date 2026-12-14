@@ -144,7 +144,6 @@ void UAvailableSkillsWidget::OnCloseClicked()
         OnWidgetVisibilityChanged.Broadcast(false);
     }
 }
-
 void UAvailableSkillsWidget::OnPlayerSkillsInitialized(const TArray<FPlayerSkillData>& Skills)
 {
     UE_LOG(LogGameplay, Verbose, TEXT("AvailableSkillsWidget: Player skills initialized, refreshing list"));
@@ -201,20 +200,5 @@ void UAvailableSkillsWidget::UnsubscribeFromSkillManagerEvents()
     SkillManager->OnSkillsInitialized.RemoveDynamic(this, &UAvailableSkillsWidget::OnPlayerSkillsInitialized);
     
     UE_LOG(LogGameplay, Verbose, TEXT("AvailableSkillsWidget: Unsubscribed from SkillManager events"));
-}
-
-UPanelWidget* UAvailableSkillsWidget::GetSkillContainer() const
-{
-    // Use WrapBox for grid layout if enabled and available, otherwise use ScrollBox
-    if (bUseGridLayout && WrapBox_SkillItems)
-    {
-        return WrapBox_SkillItems;
-    }
-    else if (ScrollBox_SkillItems)
-    {
-        return ScrollBox_SkillItems;
-    }
-    
-    return nullptr;
 }
 

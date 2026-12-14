@@ -26,10 +26,9 @@ void UHarvestLootWidget::ClearLootItems()
 {
 	CurrentLootItems.Empty();
 	
-	UPanelWidget* Container = GetLootContainer();
-	if (Container)
+	if (WrapBox_LootItems)
 	{
-		Container->ClearChildren();
+		WrapBox_LootItems->ClearChildren();
 	}
 	
 	LootItemWidgets.Empty();
@@ -155,20 +154,5 @@ void UHarvestLootWidget::HideTooltip()
 	{
 		ItemTooltipWidget->HideTooltip();
 	}
-}
-
-UPanelWidget* UHarvestLootWidget::GetLootContainer() const
-{
-	// Use WrapBox for grid layout if enabled and available, otherwise use ScrollBox
-	if (bUseGridLayout && WrapBox_LootItems)
-	{
-		return WrapBox_LootItems;
-	}
-	else if (ScrollBox_LootItems)
-	{
-		return ScrollBox_LootItems;
-	}
-	
-	return nullptr;
 }
 

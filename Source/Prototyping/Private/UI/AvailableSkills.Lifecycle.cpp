@@ -29,6 +29,7 @@ void UAvailableSkillsWidget::NativeConstruct()
 {
     WindowId = TEXT("AvailableSkills");
     WindowKind = EWindowKind::Modeless;
+    WindowTitle = LOCTEXT("Skills", "Skills");
     Super::NativeConstruct();
 
     bIsVisible = false;
@@ -74,21 +75,16 @@ void UAvailableSkillsWidget::NativeConstruct()
         }
     }
 
-    // Bind button events
+    // Bind button events (frame CloseButton also hides via OnCloseClicked)
     if (Button_ClearFilters)
     {
         Button_ClearFilters->OnClicked.AddDynamic(this, &UAvailableSkillsWidget::OnClearFiltersClicked);
     }
 
-    if (Button_Close)
+    if (CloseButton)
     {
-        Button_Close->OnClicked.AddDynamic(this, &UAvailableSkillsWidget::OnCloseClicked);
-    }
-
-    // Initialize widget but hide it
-    if (TextBlock_Title)
-    {
-        TextBlock_Title->SetText(LOCTEXT("Skills", "Skills"));
+        CloseButton->OnClicked.RemoveDynamic(this, &UAvailableSkillsWidget::OnCloseClicked);
+        CloseButton->OnClicked.AddDynamic(this, &UAvailableSkillsWidget::OnCloseClicked);
     }
 
     UpdateSkillCountDisplay();

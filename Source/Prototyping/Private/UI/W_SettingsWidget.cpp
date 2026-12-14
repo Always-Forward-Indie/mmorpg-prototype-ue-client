@@ -31,10 +31,12 @@ void UW_SettingsWidget::NativeConstruct()
 		Tab_ControlsButton->OnClicked.AddDynamic(this, &UW_SettingsWidget::HandleTabControls);
 	}
 
-	if (Button_Close)
-    {
-        Button_Close->OnClicked.AddDynamic(this, &UW_SettingsWidget::HandleClose);
-    }
+	// Frame owns close: base CloseButton saves + hides (see CloseSettings).
+	if (CloseButton)
+	{
+		CloseButton->OnClicked.RemoveDynamic(this, &UW_SettingsWidget::HandleClose);
+		CloseButton->OnClicked.AddDynamic(this, &UW_SettingsWidget::HandleClose);
+	}
 
     SetVisibility(ESlateVisibility::Collapsed);
 

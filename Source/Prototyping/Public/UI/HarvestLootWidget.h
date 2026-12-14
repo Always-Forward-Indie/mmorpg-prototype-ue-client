@@ -91,25 +91,15 @@ protected:
 	void OnItemHovered(int32 ItemId, bool bIsHovered);
 
 protected:
-	// UI Components (bind these in Blueprint)
+	// UI Components (bind in Blueprint — frame provides Title + CloseButton)
 	UPROPERTY(meta = (BindWidget))
-	UScrollBox* ScrollBox_LootItems;
+	UWrapBox* WrapBox_LootItems = nullptr;
 
-	// Alternative: WrapBox for grid layout (use instead of ScrollBox if you want grid layout)
 	UPROPERTY(meta = (BindWidgetOptional))
-	UWrapBox* WrapBox_LootItems;
+	UTextBlock* TextBlock_ItemCount = nullptr;
 
 	UPROPERTY(meta = (BindWidget))
-	UTextBlock* TextBlock_Title;
-
-	UPROPERTY(meta = (BindWidget))
-	UTextBlock* TextBlock_ItemCount;
-
-	UPROPERTY(meta = (BindWidget))
-	UButton* Button_PickupAll;
-
-	UPROPERTY(meta = (BindWidget))
-	UButton* Button_Close;
+	UButton* Button_PickupAll = nullptr;
 
 	// Widget class for individual loot items
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings")
@@ -123,10 +113,7 @@ protected:
 	UPROPERTY()
 	UItemTooltipWidget* ItemTooltipWidget;
 
-	// Layout settings
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Harvest Loot Settings")
-	bool bUseGridLayout = true; // If true, uses WrapBox for grid layout; if false, uses ScrollBox for list layout
-
+	// Layout settings (grid of squares in WrapBox)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Harvest Loot Settings")
 	float SlotGap = 5.0f; // Gap between item slots
 
@@ -171,7 +158,4 @@ private:
 
 	// Convert harvest item to inventory item for tooltip
 	FInventoryItemStruct ConvertHarvestItemToInventoryItem(const FHarvestItemStruct& HarvestItem) const;
-
-	// Get the appropriate container widget (WrapBox or ScrollBox)
-	UPanelWidget* GetLootContainer() const;
 };

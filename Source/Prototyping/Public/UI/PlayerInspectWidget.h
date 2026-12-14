@@ -20,13 +20,10 @@
  * comes only from UPlayerInspectManager. Clicks on gear do nothing
  * (display only).
  *
- * Blueprint layout (optional): create a BP subclass, bind these names,
- * assign it to UIManager.PlayerInspectWidgetClass. Bind all three or none —
- * gear rows are always built in code (uniform styling):
- *   Inspect_Title_Text  UTextBlock  "Name [Level] Class" header
+ * Blueprint layout (optional): create a BP subclass, bind this name,
+ * assign it to UIManager.PlayerInspectWidgetClass. Frame provides Title + Close:
  *   Inspect_Gear_Box    UScrollBox  gear slots + attribute rows go here
- *   Inspect_Close_Btn   UButton     hides the window
- *   DragHandle          UWidget     drag handle (optional — unbound = not draggable)
+ * Gear rows are always built in code (uniform styling).
  * Gear slots reuse the vendor slot BP (InspectSlotClass, same asset as the
  * vendor shop uses); hover shows an item tooltip (InspectTooltipWidgetClass,
  * optional — without it the localized slot name still shows as text).
@@ -60,10 +57,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inspect")
 	FVector2D WindowPosition = FVector2D(60.f, -40.f);
 
-	// Blueprint layout slots (BindWidgetOptional — see class doc).
-	UPROPERTY(meta = (BindWidgetOptional)) UTextBlock* Inspect_Title_Text = nullptr;
+	// Blueprint content slot (BindWidgetOptional — see class doc).
 	UPROPERTY(meta = (BindWidgetOptional)) UScrollBox* Inspect_Gear_Box = nullptr;
-	UPROPERTY(meta = (BindWidgetOptional)) UButton* Inspect_Close_Btn = nullptr;
 
 	/**
 	 * Vendor slot BP reused for gear icons (same asset as the vendor shop).

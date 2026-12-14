@@ -115,25 +115,15 @@ protected:
     void OnChildSkillDragEnded_Handler(const FPlayerSkillData& SkillData);
 
 protected:
-    // UI Components (bind these in Blueprint)
+    // UI Components (bind these in Blueprint — frame provides Title + CloseButton)
     UPROPERTY(meta = (BindWidget))
-    UScrollBox* ScrollBox_SkillItems;
-
-    // Alternative: WrapBox for grid layout (use instead of ScrollBox if you want grid layout)
-    UPROPERTY(meta = (BindWidgetOptional))
-    UWrapBox* WrapBox_SkillItems;
-
-    UPROPERTY(meta = (BindWidget))
-    UTextBlock* TextBlock_Title;
-
-    UPROPERTY(meta = (BindWidget))
-    UTextBlock* TextBlock_SkillCount;
+    UWrapBox* WrapBox_SkillItems = nullptr;
 
     UPROPERTY(meta = (BindWidgetOptional))
-    UButton* Button_ClearFilters;
+    UTextBlock* TextBlock_SkillCount = nullptr;
 
-    UPROPERTY(meta = (BindWidget))
-    UButton* Button_Close;
+    UPROPERTY(meta = (BindWidgetOptional))
+    UButton* Button_ClearFilters = nullptr;
 
     // Widget class for skill items
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Available Skills Widget")
@@ -143,10 +133,7 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Available Skills Widget")
     TSubclassOf<USkillTooltipWidget> SkillTooltipWidgetClass;
 
-    // Layout settings
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Available Skills Widget Settings")
-    bool bUseGridLayout = true; // If true, uses WrapBox for grid layout; if false, uses ScrollBox for list layout
-
+    // Layout settings (grid of squares in WrapBox)
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Available Skills Widget Settings")
     float SlotGap = 5.0f; // Gap between skill slots
 
@@ -197,9 +184,6 @@ private:
 
     // Create individual skill item widgets
     void CreateSkillItemWidgets();
-
-    // Get the appropriate container widget (WrapBox or ScrollBox)
-    class UPanelWidget* GetSkillContainer() const;
 
     // Tooltip methods
     void ShowSkillTooltip(const FPlayerSkillData& SkillData, FVector2D Position);

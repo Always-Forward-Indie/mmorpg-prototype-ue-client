@@ -41,8 +41,7 @@ private:
  * Two homes: standalone window (created in code by UIManager) or embedded
  * "Controls" panel inside WBP_Settings (slot 3 of TabContentSwitcher —
  * see UW_SettingsWidget class doc). The embedded BP instance sets
- * bManageViewportPlacement=false; its Close button is simply not bound
- * (settings has its own Button_Close).
+ * bManageViewportPlacement=false; frame owns close.
  *
  * Blueprint layout (optional): create a BP subclass, bind these names.
  * Bind all three or none — rows are always built in code (uniform styling):

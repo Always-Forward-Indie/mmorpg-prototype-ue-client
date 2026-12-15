@@ -160,6 +160,9 @@ void UWindowFrameWidget::NativeDestruct()
 
 FReply UWindowFrameWidget::NativeOnPreviewMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
+	UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: preview-down '%s' this=%p vis=%d btn=%s"),
+		*WindowId.ToString(), this, (int32)GetVisibility(),
+		*InMouseEvent.GetEffectingButton().ToString());
 	OnWindowFocusRequested.Broadcast(this);
 	return Super::NativeOnPreviewMouseButtonDown(InGeometry, InMouseEvent);
 }
@@ -183,7 +186,10 @@ FReply UWindowFrameWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, 
 			ResizeStartSize = FVector2D(FrameSizeBox->GetWidthOverride(), FrameSizeBox->GetHeightOverride());
 		}
 		bResizing = true;
-		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
+		TSharedPtr<SWidget> Slate = GetCachedWidget();
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: resize start '%s' this=%p size=(%.1f,%.1f) capture=%d"),
+			*WindowId.ToString(), this, ResizeStartSize.X, ResizeStartSize.Y, Slate.IsValid() ? 1 : 0);
+		if (Slate.IsValid())
 		{
 			return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
 		}
@@ -197,9 +203,11 @@ FReply UWindowFrameWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, 
 		// without mouse movement cannot shift the window.
 		FVector2D PressPos = CurrentViewportPosition;
 		bool bFromSlot = false;
+		int32 AddedFlag = -1;
 		if (UGameViewportSubsystem* ViewportSub = UGameViewportSubsystem::Get())
 		{
-			if (ViewportSub->IsWidgetAdded(this))
+			AddedFlag = ViewportSub->IsWidgetAdded(this) ? 1 : 0;
+			if (AddedFlag == 1)
 			{
 				const FGameViewportWidgetSlot ViewportSlot = ViewportSub->GetWidgetSlot(this);
 				PressPos = FVector2D(ViewportSlot.Offsets.Left, ViewportSlot.Offsets.Top);
@@ -215,29 +223,45 @@ FReply UWindowFrameWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, 
 		PressSlotPos = PressPos;
 		CurrentViewportPosition = PressPos;
 		bDragging = true;
-		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: drag start '%s' slot=(%.1f,%.1f)%s"),
-			*WindowId.ToString(), PressPos.X, PressPos.Y,
-			bFromSlot ? TEXT("") : TEXT(" fallback-viewport-geo"));
-		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
+		bDragMoveLogged = false;
+		TSharedPtr<SWidget> DragSlate = GetCachedWidget();
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: drag start '%s' this=%p slot=(%.1f,%.1f)%s capture=%d added=%d"),
+			*WindowId.ToString(), this, PressPos.X, PressPos.Y,
+			bFromSlot ? TEXT("") : TEXT(" fallback-viewport-geo"),
+			DragSlate.IsValid() ? 1 : 0, AddedFlag);
+		if (DragSlate.IsValid())
 		{
-			return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
+			return FReply::Handled().CaptureMouse(DragSlate.ToSharedRef());
 		}
 		return FReply::Handled();
 	}
+	const bool bOnHandle = !IsValid(HeaderDragArea) || IsPressOnHandle(HeaderDragArea, ScreenCursor);
+	UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: down-mimo '%s' this=%p drag=%d resize=%d onhandle=%d header=%d kind=%d"),
+		*WindowId.ToString(), this, bEffDraggable ? 1 : 0, bEffResizable ? 1 : 0,
+		bOnHandle ? 1 : 0, IsValid(HeaderDragArea) ? 1 : 0, (int32)WindowKind);
 	return FReply::Unhandled();
 }
 
 FReply UWindowFrameWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-	if ((bDragging || bResizing) && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+	const bool bLeft = InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton;
+	if ((bDragging || bResizing) && bLeft)
 	{
 		bDragging = false;
 		bResizing = false;
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: up-clear '%s' this=%p"),
+			*WindowId.ToString(), this);
 		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
 		{
 			return FReply::Handled().ReleaseMouseCapture();
 		}
 		return FReply::Handled();
+	}
+	if (bDragging || bResizing)
+	{
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: up-ignored '%s' this=%p drag=%d resize=%d btn=%s"),
+			*WindowId.ToString(), this, bDragging ? 1 : 0, bResizing ? 1 : 0,
+			*InMouseEvent.GetEffectingButton().ToString());
 	}
 	return FReply::Unhandled();
 }
@@ -246,7 +270,21 @@ FReply UWindowFrameWidget::NativeOnMouseMove(const FGeometry& InGeometry, const 
 {
 	if (bDragging)
 	{
-		UpdateDragPosition(InMouseEvent.GetScreenSpacePosition());
+		const FVector2D MoveCursor = InMouseEvent.GetScreenSpacePosition();
+		const bool bHeld = InMouseEvent.IsMouseButtonDown(EKeys::LeftMouseButton);
+		if (!bDragMoveLogged)
+		{
+			bDragMoveLogged = true;
+			UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: drag first-move '%s' this=%p held=%d cursor=(%.1f,%.1f) press=(%.1f,%.1f)"),
+				*WindowId.ToString(), this, bHeld ? 1 : 0, MoveCursor.X, MoveCursor.Y,
+				PressScreenCursor.X, PressScreenCursor.Y);
+		}
+		else if (!bHeld)
+		{
+			UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: drag move-no-button '%s' this=%p cursor=(%.1f,%.1f)"),
+				*WindowId.ToString(), this, MoveCursor.X, MoveCursor.Y);
+		}
+		UpdateDragPosition(MoveCursor);
 		return FReply::Handled();
 	}
 	if (bResizing && IsValid(FrameSizeBox))
@@ -282,6 +320,8 @@ void UWindowFrameWidget::UpdateDragPosition(const FVector2D& ScreenCursorPos)
 	const FVector2D Delta = FWindowFrameRule::PressDelta(PressScreenCursor, ScreenCursorPos, Scale);
 	const FVector2D Pos = FWindowFrameRule::ClampDragPosition(PressSlotPos, Delta, VP, Size);
 	CurrentViewportPosition = Pos;
+	UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: drag pos '%s' this=%p pos=(%.1f,%.1f) delta=(%.1f,%.1f) vp=(%.0f,%.0f)"),
+		*WindowId.ToString(), this, Pos.X, Pos.Y, Delta.X, Delta.Y, VP.X, VP.Y);
 	SetPositionInViewport(Pos, false);
 }
 

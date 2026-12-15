@@ -209,8 +209,15 @@ bool UWindowManager::OverlapsVisible(const UWindowFrameWidget* Requester, const 
 
 void UWindowManager::BringToFront(UWindowFrameWidget* Window)
 {
-	if (!IsValid(Window) || !WindowStack.Contains(Window))
+	if (!IsValid(Window))
 	{
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: front-ignored invalid"));
+		return;
+	}
+	if (!WindowStack.Contains(Window))
+	{
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: front-ignored unregistered '%s' this=%p depth=%d"),
+			*Window->WindowId.ToString(), Window, WindowStack.Num());
 		return;
 	}
 	WindowStack.Remove(Window);
@@ -230,6 +237,7 @@ void UWindowManager::RenormalizeBandZ(EWindowKind Kind)
 	// screens are single fullscreen layers with authored Z.
 	if (Kind != EWindowKind::Modal && Kind != EWindowKind::Modeless)
 	{
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: renormalize-skip kind=%d (screen/popup keep authored Z)"), (int32)Kind);
 		return;
 	}
 	UGameViewportSubsystem* Sub = UGameViewportSubsystem::Get();
@@ -247,11 +255,16 @@ void UWindowManager::RenormalizeBandZ(EWindowKind Kind)
 		}
 		if (!Sub->IsWidgetAdded(W))
 		{
+			UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: renormalize-skip '%s' this=%p not-in-viewport"),
+				*W->WindowId.ToString(), W);
 			continue;
 		}
 		FGameViewportWidgetSlot Slot = Sub->GetWidgetSlot(W);
+		const int32 OldZ = Slot.ZOrder;
 		Slot.ZOrder = Base + Index++;
 		Sub->SetWidgetSlot(W, Slot);
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: renormalize '%s' this=%p z=%d->%d"),
+			*W->WindowId.ToString(), W, OldZ, Slot.ZOrder);
 	}
 }
 
@@ -294,7 +307,11 @@ UWindowFrameWidget* UWindowManager::GetTopWindow() const
 
 void UWindowManager::HandleFrameFocus(UUserWidget* Widget)
 {
-	BringToFront(Cast<UWindowFrameWidget>(Widget));
+	UWindowFrameWidget* Frame = Cast<UWindowFrameWidget>(Widget);
+	UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: focus '%s' this=%p kind=%d depth=%d"),
+		Frame ? *Frame->WindowId.ToString() : TEXT("null"), Widget,
+		Frame ? (int32)Frame->WindowKind : -1, WindowStack.Num());
+	BringToFront(Frame);
 }
 
 void UWindowManager::HandleFrameClosed(UUserWidget* Widget)

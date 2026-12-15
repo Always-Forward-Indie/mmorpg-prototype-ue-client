@@ -172,6 +172,8 @@ public:
 private:
 	bool bDragging = false;
 	bool bResizing = false;
+	// Diagnostic: first drag-move already logged (Verbose spam guard).
+	bool bDragMoveLogged = false;
 	// Delta-drag state: press snapshot in stable spaces, never desktop-absolute.
 	// PressSlotPos is viewport-relative (slot offsets = SetPositionInViewport
 	// space); PressScreenCursor is raw screen pixels. Move applies only the

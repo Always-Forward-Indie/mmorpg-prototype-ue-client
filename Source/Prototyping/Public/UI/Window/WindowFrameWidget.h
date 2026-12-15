@@ -54,6 +54,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
 	void ApplyTheme();
 
+	/** First-show placement: canonical slot, authored spot, cascade on overlap. */
+	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
+	void PlaceAtDefault();
+
 protected:
 	virtual void NativePreConstruct() override;
 	virtual void NativeConstruct() override;
@@ -113,6 +117,14 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
 	FVector2D MinSize = FVector2D(320.0f, 200.0f);
+
+	/** Authored first-show spot; the manager cascade-shifts it when occupied. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	EWindowPlacement DefaultPlacement = EWindowPlacement::Center;
+
+	/** Inward margin from viewport edges for edge/corner placements. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	FVector2D PlacementMargin = FVector2D::ZeroVector;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
 	FText WindowTitle;

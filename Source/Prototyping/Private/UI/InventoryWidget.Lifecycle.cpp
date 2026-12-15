@@ -39,36 +39,15 @@ void UInventoryWidget::NativeConstruct()
 	WindowId = TEXT("Inventory");
 	WindowKind = EWindowKind::Modeless;
 	WindowTitle = FText::FromString(TEXT("Inventory"));
+	DefaultPlacement = EWindowPlacement::BottomRight;
+	PlacementMargin = FVector2D(100.0f, 100.0f);
 	Super::NativeConstruct();
 
 
 	// ����� ���� ����� ���� ���������������
-	SetAnchorsInViewport(FAnchors(0.f, 0.f, 0.f, 0.f)); // ���������� �������
-	SetAlignmentInViewport(FVector2D(0.f, 0.f));        // �����-���� ��� ������� �����
 
 	// ��������� ������� - ������ ������ ���� � ��������
-	if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
-	{
-		int32 W = 0, H = 0;
-		PC->GetViewportSize(W, H);
-		const float InitScale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-		const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
-		ForceLayoutPrepass();
-		const FVector2D Size = GetDesiredSize();
-
-	//	// ������ �� ����� ������
-		const float Margin = 100.0f;
-
-	//	// ������� � ������ ������ ����: ������ (W - ������ ������� - ������), ����� (H - ������ ������� - ������)
-		const FVector2D BottomRight(
-			FMath::Max(0.f, VPSizeInit.X - Size.X - Margin),
-			FMath::Max(0.f, VPSizeInit.Y - Size.Y - Margin));
-
-		UE_LOG(LogGameplay, Warning, TEXT("InventoryWidget: Setting initial position to bottom-right: %s (Viewport: %dx%d, Size: %s)"),
-			*BottomRight.ToString(), W, H, *Size.ToString());
-
-		SetPositionInViewport(BottomRight, false);
-	}
+	PlaceAtDefault();
 
 
 	// Bind close button event

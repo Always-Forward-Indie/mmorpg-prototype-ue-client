@@ -33,6 +33,21 @@ enum class EWindowSizePreset : uint8
  * Client owns these predicates: which kind blocks, drags, closes on Esc.
  * Pinned by MMO.UI.WindowFrame.
  */
+/** Authored first-show spot; the manager cascade-shifts it when occupied. */
+UENUM(BlueprintType)
+enum class EWindowPlacement : uint8
+{
+	Center      UMETA(DisplayName = "Center"),
+	Left        UMETA(DisplayName = "Left"),
+	Right       UMETA(DisplayName = "Right"),
+	Top         UMETA(DisplayName = "Top"),
+	Bottom      UMETA(DisplayName = "Bottom"),
+	TopLeft     UMETA(DisplayName = "TopLeft"),
+	TopRight    UMETA(DisplayName = "TopRight"),
+	BottomLeft  UMETA(DisplayName = "BottomLeft"),
+	BottomRight UMETA(DisplayName = "BottomRight")
+};
+
 struct PROTOTYPING_API FWindowFrameRule
 {
 	static bool IsModal(EWindowKind Kind)
@@ -125,5 +140,64 @@ struct PROTOTYPING_API FWindowFrameRule
 	static int32 ZBandSize()
 	{
 		return 200;
+	}
+
+	/**
+	 * First-show placement (pure, headless-pinned): authored spot inside the
+	 * viewport, clamped on-screen. Margin insets edge/corner spots from the
+	 * viewport borders (Center ignores it). Producers call PlaceAtDefault,
+	 * never re-implement this math per window.
+	 */
+	static FVector2D PlacementPosition(const FVector2D& ViewportSizeVP, const FVector2D& WindowSize,
+		EWindowPlacement Placement, const FVector2D& Margin)
+	{
+		const float W = FMath::Max(0.0f, ViewportSizeVP.X - WindowSize.X);
+		const float H = FMath::Max(0.0f, ViewportSizeVP.Y - WindowSize.Y);
+		const float MX = FMath::Clamp(Margin.X, 0.0f, W);
+		const float MY = FMath::Clamp(Margin.Y, 0.0f, H);
+		switch (Placement)
+		{
+		case EWindowPlacement::Left:        return FVector2D(MX, H * 0.5f);
+		case EWindowPlacement::Right:       return FVector2D(W - MX, H * 0.5f);
+		case EWindowPlacement::Top:         return FVector2D(W * 0.5f, MY);
+		case EWindowPlacement::Bottom:      return FVector2D(W * 0.5f, H - MY);
+		case EWindowPlacement::TopLeft:     return FVector2D(MX, MY);
+		case EWindowPlacement::TopRight:    return FVector2D(W - MX, MY);
+		case EWindowPlacement::BottomLeft:  return FVector2D(MX, H - MY);
+		case EWindowPlacement::BottomRight: return FVector2D(W - MX, H - MY);
+		case EWindowPlacement::Center:
+		default:                            return FVector2D(W * 0.5f, H * 0.5f);
+		}
+	}
+
+	/** Down-right cascade step in viewport units. */
+	static float CascadeStepPx()
+	{
+		return 32.0f;
+	}
+
+	/** How many cascade shifts the manager tries before giving up. */
+	static int32 MaxCascadeSteps()
+	{
+		return 12;
+	}
+
+	/** Shifted base spot, clamped on-screen. Zero step returns base unchanged. */
+	static FVector2D CascadeApply(const FVector2D& BasePos, int32 Step,
+		const FVector2D& ViewportSizeVP, const FVector2D& WindowSize)
+	{
+		const float Shift = FMath::Max(Step, 0) * CascadeStepPx();
+		FVector2D Pos = BasePos + FVector2D(Shift, Shift);
+		Pos.X = FMath::Clamp(Pos.X, 0.0f, FMath::Max(0.0f, ViewportSizeVP.X - WindowSize.X));
+		Pos.Y = FMath::Clamp(Pos.Y, 0.0f, FMath::Max(0.0f, ViewportSizeVP.Y - WindowSize.Y));
+		return Pos;
+	}
+
+	/** AABB overlap test for the cascade scan. Touching edges do not overlap. */
+	static bool RectsOverlap(const FVector2D& PosA, const FVector2D& SizeA,
+		const FVector2D& PosB, const FVector2D& SizeB)
+	{
+		return PosA.X < PosB.X + SizeB.X && PosB.X < PosA.X + SizeA.X
+			&& PosA.Y < PosB.Y + SizeB.Y && PosB.Y < PosA.Y + SizeA.Y;
 	}
 };

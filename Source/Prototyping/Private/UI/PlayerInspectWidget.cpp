@@ -132,24 +132,10 @@ void UPlayerInspectWidget::ShowInspect(const FPlayerInspectData& Data)
 		Empty->SetColorAndOpacity(FSlateColor(FLinearColor(0.6f, 0.6f, 0.6f)));
 		GearBox->AddChild(Empty);
 	}
-	// Take over positioning like UTradeWidget (anchors top-left, tracked
-	// position) — BP placement applies only until the first drag.
-	SetAnchorsInViewport(FAnchors(0.f, 0.f, 0.f, 0.f));
-	SetAlignmentInViewport(FVector2D::ZeroVector);
+	// First show takes the authored spot (frame cascades past open windows).
 	if (!bPositionInitialized)
 	{
-		if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
-		{
-			int32 W = 0, H = 0;
-			PC->GetViewportSize(W, H);
-			const float InitScale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-			ForceLayoutPrepass();
-			const FVector2D Size = GetDesiredSize();
-			CurrentViewportPosition = FVector2D(
-				FMath::Max(0.f, (FVector2D(W, H) / InitScale - Size).X * 0.5f),
-				FMath::Max(0.f, (FVector2D(W, H) / InitScale - Size).Y * 0.5f));
-			SetPositionInViewport(CurrentViewportPosition, false);
-		}
+		PlaceAtDefault();
 		bPositionInitialized = true;
 	}
 	// Instance wrapper must never eat hits (window sits above HUD).

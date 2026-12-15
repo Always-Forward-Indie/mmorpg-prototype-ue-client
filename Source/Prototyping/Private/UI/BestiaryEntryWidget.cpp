@@ -38,19 +38,7 @@ void UBestiaryEntryWidget::NativeConstruct()
     // Center standalone widgets on screen (embedded widgets have a parent and are positioned by layout)
     if (!GetParent())
     {
-        if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
-        {
-            int32 W = 0, H = 0;
-            PC->GetViewportSize(W, H);
-            const float InitScale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-            const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
-            ForceLayoutPrepass();
-            const FVector2D Size = GetDesiredSize();
-            const FVector2D Centered(
-                FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
-                FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-            SetPositionInViewport(Centered, false);
-        }
+        PlaceAtDefault();
     }
 
     if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))

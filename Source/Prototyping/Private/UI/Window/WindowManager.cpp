@@ -47,6 +47,49 @@ void UWindowManager::UnregisterWindow(UWindowFrameWidget* Window)
 	WindowStack.Remove(Window);
 }
 
+int32 UWindowManager::FindCascadeStep(UWindowFrameWidget* Requester, const FVector2D& BasePos,
+	const FVector2D& Size, const FVector2D& ViewportSizeVP)
+{
+	const int32 MaxSteps = FWindowFrameRule::MaxCascadeSteps();
+	for (int32 Step = 0; Step <= MaxSteps; ++Step)
+	{
+		const FVector2D Pos = FWindowFrameRule::CascadeApply(BasePos, Step, ViewportSizeVP, Size);
+		if (!OverlapsVisible(Requester, Pos, Size))
+		{
+			return Step;
+		}
+	}
+	return MaxSteps;
+}
+
+bool UWindowManager::OverlapsVisible(const UWindowFrameWidget* Requester, const FVector2D& Pos,
+	const FVector2D& Size) const
+{
+	UGameViewportSubsystem* Sub = UGameViewportSubsystem::Get();
+	if (!Sub)
+	{
+		return false;
+	}
+	for (const UWindowFrameWidget* W : WindowStack)
+	{
+		if (!IsValid(W) || W == Requester || !W->IsVisible())
+		{
+			continue;
+		}
+		if (!Sub->IsWidgetAdded(W))
+		{
+			continue;
+		}
+		const FGameViewportWidgetSlot Slot = Sub->GetWidgetSlot(W);
+		if (FWindowFrameRule::RectsOverlap(Pos, Size,
+			FVector2D(Slot.Offsets.Left, Slot.Offsets.Top), W->GetDesiredSize()))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void UWindowManager::BringToFront(UWindowFrameWidget* Window)
 {
 	if (!IsValid(Window) || !WindowStack.Contains(Window))

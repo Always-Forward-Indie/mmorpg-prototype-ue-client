@@ -39,6 +39,17 @@ frame / close / drag — it fills Top / Content / Bottom slots.
 - `Screen`: centered, blocks world, dim 0.7, not draggable/resizable.
   (Settings)
 
+## Z-order + placement (manager owns both)
+
+- Click raises: `BringToFront` rewrites viewport `ZOrder` inside the kind band
+  (`ZBandBase`: Modeless 100 / Modal+Screen 400 / Popup 700), stack order = visual
+  order. A modal can never sink under a modeless. New windows register on top.
+- First show places: `DefaultPlacement` (Center default, e.g. Inventory =
+  BottomRight + `PlacementMargin` 100) then `FindCascadeStep` shifts down-right
+  by 32px per occupied rect (`RectsOverlap`), clamped on-screen. User drags
+  afterwards are never overridden. No per-window position math — call
+  `PlaceAtDefault()` once (construct or first show).
+
 ## Editor setup (manual, once — style in 1 place)
 
 1. Create folder `Content/UI/Theme`, DataAsset `DA_WindowTheme_Main` (class `WindowTheme`).

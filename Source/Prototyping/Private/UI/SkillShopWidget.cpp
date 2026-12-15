@@ -49,19 +49,7 @@ void USkillShopWidget::NativeConstruct()
     if (CloseButton)
         CloseButton->OnClicked.AddDynamic(this, &USkillShopWidget::HandleCloseButtonClicked);
 
-    if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
-    {
-        int32 W = 0, H = 0;
-        PC->GetViewportSize(W, H);
-        const float InitScale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-        const FVector2D VPSizeInit = FVector2D(W, H) / InitScale;
-        ForceLayoutPrepass();
-        const FVector2D Size = GetDesiredSize();
-        const FVector2D Centered(
-            FMath::Max(0.f, (VPSizeInit.X - Size.X) * 0.5f),
-            FMath::Max(0.f, (VPSizeInit.Y - Size.Y) * 0.5f));
-        SetPositionInViewport(Centered, false);
-    }
+    PlaceAtDefault();
 
     SetVisibility(ESlateVisibility::Collapsed);
 

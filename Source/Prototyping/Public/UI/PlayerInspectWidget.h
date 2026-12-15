@@ -76,9 +76,6 @@ protected:
 protected:
 
 private:
-	// Mirror of UTradeWidget: drag math runs on this tracked value, never on
-	// live geometry (kept for positioning; the frame owns the drag itself).
-	FVector2D CurrentViewportPosition = FVector2D::ZeroVector;
 	bool bPositionInitialized = false;
 	class UScrollBox* GearBox = nullptr;
 	class UTextBlock* HeaderText = nullptr;

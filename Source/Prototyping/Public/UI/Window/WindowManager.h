@@ -38,6 +38,14 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Window")
 	UWindowFrameWidget* GetTopWindow() const;
 
+	/**
+	 * First free cascade step for a new window rect: 0 when the authored
+	 * spot is free, higher when shifted down-right past visible windows.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Window")
+	int32 FindCascadeStep(UWindowFrameWidget* Requester, const FVector2D& BasePos,
+		const FVector2D& Size, const FVector2D& ViewportSizeVP);
+
 	/** World-context hooks for the PreLoadMap / PostLoadMap flow. */
 	void SetWorldContext(UWorld* InWorld) { WorldContext = InWorld; }
 
@@ -54,6 +62,9 @@ private:
 
 	/** Rewrites viewport Z inside one kind band in stack order (last = top). */
 	void RenormalizeBandZ(EWindowKind Kind);
+
+	bool OverlapsVisible(const UWindowFrameWidget* Requester, const FVector2D& Pos,
+		const FVector2D& Size) const;
 
 	UFUNCTION()
 	void HandleFrameFocus(UUserWidget* Widget);

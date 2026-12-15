@@ -54,5 +54,29 @@ bool FWindowFrameRuleTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("screen shares modal band"),
 		R::ZBandBase(EWindowKind::Screen) == R::ZBandBase(EWindowKind::Modal));
 	TestTrue(TEXT("band fits windows"), R::ZBandSize() >= 100);
+	// Authored spots: center and corners land where the designer expects.
+	TestTrue(TEXT("placement center"),
+		R::PlacementPosition(FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f),
+			EWindowPlacement::Center, FVector2D::ZeroVector).Equals(FVector2D(600.0f, 300.0f)));
+	TestTrue(TEXT("placement bottom-right with margin"),
+		R::PlacementPosition(FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f),
+			EWindowPlacement::BottomRight, FVector2D(100.0f, 100.0f)).Equals(FVector2D(1100.0f, 500.0f)));
+	TestTrue(TEXT("placement top-left"),
+		R::PlacementPosition(FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f),
+			EWindowPlacement::TopLeft, FVector2D::ZeroVector).Equals(FVector2D(0.0f, 0.0f)));
+	// Overlap drives the cascade scan.
+	TestTrue(TEXT("rects overlap"),
+		R::RectsOverlap(FVector2D(0.0f, 0.0f), FVector2D(100.0f, 100.0f),
+			FVector2D(50.0f, 50.0f), FVector2D(100.0f, 100.0f)));
+	TestFalse(TEXT("rects touching edges do not overlap"),
+		R::RectsOverlap(FVector2D(0.0f, 0.0f), FVector2D(100.0f, 100.0f),
+			FVector2D(100.0f, 0.0f), FVector2D(100.0f, 100.0f)));
+	// Cascade: zero step keeps base, shifts clamp on-screen.
+	TestTrue(TEXT("cascade zero keeps base"),
+		R::CascadeApply(FVector2D(600.0f, 300.0f), 0,
+			FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f)).Equals(FVector2D(600.0f, 300.0f)));
+	TestTrue(TEXT("cascade one shifts by step"),
+		R::CascadeApply(FVector2D(600.0f, 300.0f), 1,
+			FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f)).Equals(FVector2D(632.0f, 332.0f)));
 	return true;
 }

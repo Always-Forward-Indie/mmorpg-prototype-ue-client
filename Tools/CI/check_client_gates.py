@@ -296,6 +296,8 @@ def main() -> int:
     #    call LoadSynchronous — the click path must not hitch. Preload async
     #    via UAudioManager::PreloadSoftSounds; unloaded assets fall back to
     #    the global event mapping.
+# 10. Source encoding: every .h/.cpp under Source/Prototyping must decode
+#    as strict UTF-8 (no cp1251 legacy — it breaks tooling and UHT reads).
     sync_re = re.compile(r"LoadSynchronous\s*\(")
     for path in sorted((src / "Private" / "Audio").rglob("*.cpp")):
         try:
@@ -309,6 +311,17 @@ def main() -> int:
             failures.append(
                 f"blocking load banned: {path.relative_to(root).as_posix()} calls "
                 "LoadSynchronous — preload async instead (UAudioManager::PreloadSoftSounds)"
+            )
+
+    # 10. Source encoding: every .h/.cpp must be strict UTF-8.
+    #     cp1251 legacy breaks editors, script tooling and UHT reads.
+    for path in sorted(src.rglob("*.cpp")) + sorted(src.rglob("*.h")):
+        try:
+            path.read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            failures.append(
+                f"encoding banned: {path.relative_to(root).as_posix()} is not "
+                f"UTF-8 ({exc}) — convert from cp1251, keep CRLF"
             )
 
     if failures:

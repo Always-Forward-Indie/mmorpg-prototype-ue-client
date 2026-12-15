@@ -23,7 +23,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnBestiaryKillCountUpdated, const 
 
 /**
 * Handles getBestiaryOverview / getBestiaryEntry requests and responses,
-* plus bestiary_tier_unlocked world_notification (Phase 2, §3, protocol v1.2).
+* plus bestiary_tier_unlocked world_notification (Phase 2, Â§3, protocol v1.2).
 *
 * Usage:
 *   1. Call Initialize() with valid references.
@@ -56,7 +56,7 @@ public:
     void UnsubscribeFromNetworkEvents();
 
     /**
-     * Send getBestiaryOverview request — returns all mobs the character has killed.
+     * Send getBestiaryOverview request â€” returns all mobs the character has killed.
      * @param CharacterId  The owning character's ID.
      */
     UFUNCTION(BlueprintCallable, Category = "Bestiary")

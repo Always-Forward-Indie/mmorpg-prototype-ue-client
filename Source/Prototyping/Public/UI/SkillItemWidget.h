@@ -49,7 +49,7 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "Skill Item Widget")
     FOnSkillItemHovered OnSkillItemHovered;
 
-    // Fired when a drag operation begins / ends — used by the parent
+    // Fired when a drag operation begins / ends â€” used by the parent
     // AvailableSkillsWidget to toggle its own hit-test visibility.
     UPROPERTY(BlueprintAssignable, Category = "Skill Item Widget")
     FOnSkillItemDragStarted OnSkillItemDragStarted;

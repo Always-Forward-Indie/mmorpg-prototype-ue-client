@@ -46,7 +46,7 @@ void UCombatCameraShakePattern::UpdateShakePatternImpl(
 
     const float T = ElapsedTime;
 
-    // Sine oscillators — fast frequency for snappy hit feel
+    // Sine oscillators â€” fast frequency for snappy hit feel
     const float PitchAmp = 1.5f * Scale * Envelope;
     const float YawAmp   = 1.0f * Scale * Envelope;
     const float RollAmp  = 0.5f * Scale * Envelope;

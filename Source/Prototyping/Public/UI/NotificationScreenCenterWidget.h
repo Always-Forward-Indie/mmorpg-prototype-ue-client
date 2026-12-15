@@ -14,8 +14,8 @@ class UTextBlock;
  * Handles: level_up (and future critical announcements).
  *
  * Blueprint subclass must bind:
- *   Center_Title_Text  UTextBlock   — main announcement text
- *   Center_Sub_Text    UTextBlock   (BindWidgetOptional) — sub-line
+ *   Center_Title_Text  UTextBlock   â€” main announcement text
+ *   Center_Sub_Text    UTextBlock   (BindWidgetOptional) â€” sub-line
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
 class PROTOTYPING_API UNotificationScreenCenterWidget : public UUserWidget

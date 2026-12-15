@@ -7,7 +7,7 @@
 /**
  * Animation Notify that triggers a camera shake on the local player.
  * Place on any attack montage at the frame where the hit impact occurs.
- * Only fires on the locally controlled pawn — remote players are unaffected.
+ * Only fires on the locally controlled pawn â€” remote players are unaffected.
  *
  * Intensity is configurable per notify instance directly in the montage editor:
  * select the notify on the timeline and adjust ShakeIntensity in Details.

@@ -21,9 +21,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDialogueError, const FDialogueErr
  * DialogueManager
  *
  * Owns the active dialogue session state and exposes:
- *   - OpenDialogue()      — sends npcInteract to Chunk Server
- *   - SendChoice()        — sends dialogueChoice to Chunk Server
- *   - CloseDialogue()     — sends dialogueClose to Chunk Server
+ *   - OpenDialogue()      â€” sends npcInteract to Chunk Server
+ *   - SendChoice()        â€” sends dialogueChoice to Chunk Server
+ *   - CloseDialogue()     â€” sends dialogueClose to Chunk Server
  *
  * Receives DIALOGUE_NODE / DIALOGUE_CLOSE / dialogueError via
  * DialogueNetworkHandler and broadcasts events to UI.

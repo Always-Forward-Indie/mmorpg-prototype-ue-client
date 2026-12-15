@@ -70,6 +70,7 @@ void UAudioManager::CrossfadeToTrack(USoundBase* Track, float FadeInTime, float 
 				Comp->bAutoDestroy = false;
 				Comp->Stop();
 				if (MusicClass) { Comp->SoundClassOverride = MusicClass; }
+				TrackVoice(Comp);
 				UE_LOG(LogGameAudio, Log, TEXT("UAudioManager: spawned music component in world '%s'"), *World->GetName());
 			}
 			else

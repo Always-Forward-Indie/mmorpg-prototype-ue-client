@@ -43,7 +43,7 @@ public:
     void Initialize(UEquipmentManager* InEquipmentManager, UItemManager* InItemManager);
 
     // Lightweight init for remote players: only stores ItemManager reference.
-    // No delegate binding — visuals are pushed directly via RefreshAllSlots().
+    // No delegate binding â€” visuals are pushed directly via RefreshAllSlots().
     UFUNCTION(BlueprintCallable, Category = "Equipment Visuals")
     void InitializeForRemotePlayer(UItemManager* InItemManager);
 

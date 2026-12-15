@@ -128,7 +128,7 @@ void UW_NPCNameplateWidget::PlayQuestIconAnimation()
         return;
     }
 
-    // If already playing, leave it — avoid restart that causes a visual pop.
+    // If already playing, leave it â€” avoid restart that causes a visual pop.
     if (IsAnimationPlaying(QuestIconBob))
     {
         return;

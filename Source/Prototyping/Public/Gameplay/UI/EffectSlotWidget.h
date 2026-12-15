@@ -14,9 +14,9 @@
  *
  * Blueprint setup (WBP_EffectSlot):
  *   Required:
- *     - Image        "Effect_Icon"       — slot icon
- *     - TextBlock    "Timer_Text"        — remaining seconds / "?"
- *     - Border       "Slot_Border"       — background, tinted by effect category
+ *     - Image        "Effect_Icon"       â€” slot icon
+ *     - TextBlock    "Timer_Text"        â€” remaining seconds / "?"
+ *     - Border       "Slot_Border"       â€” background, tinted by effect category
  *
  * Tooltip popup widget is created automatically when EffectTooltipClass is set.
  * The tooltip reads DisplayName + Description from the DataTable row.
@@ -93,7 +93,7 @@ protected:
     virtual void NativeConstruct() override;
 
     // ?? Blueprint events ?????????????????????????????????????????????????????
-    /** Called after slot data is applied — override in BP to animate icon / border. */
+    /** Called after slot data is applied â€” override in BP to animate icon / border. */
     UFUNCTION(BlueprintImplementableEvent, Category = "Effect Slot")
     void OnSlotSetup(const FActiveEffectEntry& Effect, const FEffectDefinitionRow& Definition, bool bFoundInTable);
 

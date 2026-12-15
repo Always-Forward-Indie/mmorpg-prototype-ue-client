@@ -10,7 +10,7 @@
  * visually connects with the target (e.g. wolf bite, sword swing impact).
  *
  * When triggered, it calls UMOBAnimInstance::FireHitPoint() which in turn
- * notifies CombatSystemManager to flush the cached combatResult — showing
+ * notifies CombatSystemManager to flush the cached combatResult â€” showing
  * FCT and applying HP changes exactly at the moment of visual impact.
  */
 UCLASS(meta = (DisplayName = "Hit Point"))

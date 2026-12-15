@@ -25,18 +25,18 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBestiaryVisibilityChanged, bool, 
  * Clicking a mob row sends getBestiaryEntry and opens BestiaryEntryWidget.
  *
  * Blueprint subclass must bind:
- *   Mob_List_Box       UScrollBox   — populated with mob rows
+ *   Mob_List_Box       UScrollBox   â€” populated with mob rows
  *   Entry_Panel        UBestiaryEntryWidget (BindWidget / BindWidgetOptional)
- *                      — can also be a separate widget class set in MobEntryWidgetClass
+ *                      â€” can also be a separate widget class set in MobEntryWidgetClass
  *   Frame (UWindowFrameWidget): close/drag/resize owned by the base.
- *   Search_Input       UEditableTextBox (BindWidgetOptional) — optional name filter
+ *   Search_Input       UEditableTextBox (BindWidgetOptional) â€” optional name filter
  *
  * Each mob row in MobRowClass needs:
  *   Row_Mob_Name_Text  UTextBlock
- *   Row_Select_Btn     UButton      — triggers detail view
- *   Row_Kill_Text      UTextBlock   (optional) — kill count badge
+ *   Row_Select_Btn     UButton      â€” triggers detail view
+ *   Row_Kill_Text      UTextBlock   (optional) â€” kill count badge
  *
- * Frame: UWindowFrameWidget owns close/drag/resize. Legacy DragHandle removed. — if absent, whole widget is draggable.
+ * Frame: UWindowFrameWidget owns close/drag/resize. Legacy DragHandle removed. â€” if absent, whole widget is draggable.
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
 class PROTOTYPING_API UBestiaryWidget : public UWindowFrameWidget

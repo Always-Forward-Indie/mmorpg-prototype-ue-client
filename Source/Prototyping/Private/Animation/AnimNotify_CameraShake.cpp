@@ -18,7 +18,7 @@ void UAnimNotify_CameraShake::Notify(USkeletalMeshComponent* MeshComp, UAnimSequ
 	ABasicPlayer* Player = Cast<ABasicPlayer>(MeshComp->GetOwner());
 	if (!Player) return;
 
-	// Only fire on the locally controlled player — remote players don't shake their own camera
+	// Only fire on the locally controlled player â€” remote players don't shake their own camera
 	if (Player->IsLocallyControlled())
 	{
 		if (UUIManager* UI = Player->GetUIManager())

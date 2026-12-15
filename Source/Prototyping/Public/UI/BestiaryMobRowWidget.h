@@ -19,10 +19,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBestiaryMobRowSelected, const FSt
  * then assign it as MobRowClass on WBP_BestiaryWidget.
  *
  * Blueprint subclass must provide:
- *   Row_Mob_Name_Text   UTextBlock  (BindWidget)           — localized mob name
- *   Row_Kill_Text       UTextBlock  (BindWidgetOptional)   — kill count badge
- *   Row_Mob_Icon        UImage      (BindWidgetOptional)   — mob thumbnail
- *   Row_Select_Btn      UButton     (BindWidgetOptional)   — clicking fires OnMobRowSelected
+ *   Row_Mob_Name_Text   UTextBlock  (BindWidget)           â€” localized mob name
+ *   Row_Kill_Text       UTextBlock  (BindWidgetOptional)   â€” kill count badge
+ *   Row_Mob_Icon        UImage      (BindWidgetOptional)   â€” mob thumbnail
+ *   Row_Select_Btn      UButton     (BindWidgetOptional)   â€” clicking fires OnMobRowSelected
  *
  * If Row_Select_Btn is absent the whole widget can be made clickable via
  * NativeOnMouseButtonDown in the Blueprint subclass.
@@ -59,7 +59,7 @@ protected:
     void OnSetupComplete(const FString& InMobSlug, int32 InKillCount);
 
     // ------------------------------------------------------------------
-    // Bound widgets — names must match the UMG widget names exactly
+    // Bound widgets â€” names must match the UMG widget names exactly
     // ------------------------------------------------------------------
 
     UPROPERTY(BlueprintReadOnly, meta = (BindWidget), Category = "Bestiary|Mob Row")

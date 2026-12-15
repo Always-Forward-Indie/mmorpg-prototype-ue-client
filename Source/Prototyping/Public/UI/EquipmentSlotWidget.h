@@ -19,22 +19,22 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnEquipSlotHovered,       const FS
 /**
  * UEquipmentSlotWidget
  *
- * Represents a single equipment slot (head, chest, main_hand, …).
+ * Represents a single equipment slot (head, chest, main_hand, â€¦).
  * Displays item icon, durability bar, "blocked" overlay for two-handed weapons
  * and fires click / hover delegates consumed by UEquipmentWidget.
  *
  * Required Blueprint bindings (BindWidget):
  *   SlotButton        UButton
  *   ItemIcon          UImage
- *   SlotNameText      UTextBlock   — static label ("Head", "Main Hand", …)
+ *   SlotNameText      UTextBlock   â€” static label ("Head", "Main Hand", â€¦)
  *   DurabilityBar     UProgressBar
  *
  * Optional (BindWidgetOptional):
- *   BlockedOverlay    UImage       — shown when blockedByTwoHanded
+ *   BlockedOverlay    UImage       â€” shown when blockedByTwoHanded
  *   RarityBorder      UBorder
  *   ImgOccupied       UImage
  *   ImgEmpty          UImage
- *   ImgStroke         UImage       — hover stroke
+ *   ImgStroke         UImage       â€” hover stroke
  */
 UCLASS()
 class PROTOTYPING_API UEquipmentSlotWidget : public UUserWidget
@@ -44,7 +44,7 @@ class PROTOTYPING_API UEquipmentSlotWidget : public UUserWidget
 public:
     UEquipmentSlotWidget(const FObjectInitializer& ObjectInitializer);
 
-    /** Called by EquipmentWidget once after creation to set the slug ("main_hand", "head", …) */
+    /** Called by EquipmentWidget once after creation to set the slug ("main_hand", "head", â€¦) */
     UFUNCTION(BlueprintCallable, Category = "Equipment Slot")
     void InitializeSlot(const FString& InSlotSlug, const FString& InSlotDisplayName);
 

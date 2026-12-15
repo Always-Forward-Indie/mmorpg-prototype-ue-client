@@ -186,7 +186,7 @@ void UDialogueManager::OnSessionClosed(const FString& SessionId)
 
 void UDialogueManager::OnErrorReceived(const FDialogueErrorData& ErrorData)
 {
-    UE_LOG(LogGameplay, Warning, TEXT("DialogueManager: Error received: %s — %s"),
+    UE_LOG(LogGameplay, Warning, TEXT("DialogueManager: Error received: %s â€” %s"),
         *ErrorData.errorCode, *ErrorData.message);
 
     OnDialogueError.Broadcast(ErrorData);

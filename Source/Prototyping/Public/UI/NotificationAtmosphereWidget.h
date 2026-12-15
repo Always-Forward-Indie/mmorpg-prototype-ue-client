@@ -12,10 +12,10 @@ class UTextBlock;
  *
  * Semi-transparent atmospheric text shown at the screen center for ambient
  * notifications (channel "atmosphere", e.g. pity_hint).
- * No sound, no frame — just flavour text that fades after a few seconds.
+ * No sound, no frame â€” just flavour text that fades after a few seconds.
  *
  * Blueprint subclass must bind:
- *   Atmo_Text   UTextBlock  — the atmospheric message
+ *   Atmo_Text   UTextBlock  â€” the atmospheric message
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
 class PROTOTYPING_API UNotificationAtmosphereWidget : public UUserWidget

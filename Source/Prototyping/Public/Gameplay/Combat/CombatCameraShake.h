@@ -7,7 +7,7 @@
 /**
  * Procedural perlin-style camera shake pattern for combat hit feedback.
  * Implemented without the EngineCameras plugin dependency.
- * Duration: 0.25s — suitable for melee/ranged hits.
+ * Duration: 0.25s â€” suitable for melee/ranged hits.
  * Driven by sine oscillators on pitch, yaw, and roll.
  */
 UCLASS()

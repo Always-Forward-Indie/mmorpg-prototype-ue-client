@@ -13,7 +13,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnActiveEffectsReceived, const TArr
 
 /**
  * Holds the latest server-authoritative snapshot of the local player's stats.
- * Pure data-owner / event-bus — no networking, no UI logic.
+ * Pure data-owner / event-bus â€” no networking, no UI logic.
  */
 UCLASS(BlueprintType, Blueprintable)
 class PROTOTYPING_API UPlayerStatsManager : public UObject
@@ -33,7 +33,7 @@ public:
     UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Player Stats")
     const FPlayerStatsUpdateStruct& GetCachedStats() const { return CachedStats; }
 
-    // Convenience — find an attribute by slug; returns false if not found
+    // Convenience â€” find an attribute by slug; returns false if not found
     UFUNCTION(BlueprintCallable, Category = "Player Stats")
     bool GetAttribute(const FString& Slug, FStatAttributeEntry& OutEntry) const;
 

@@ -10,7 +10,7 @@
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "MessageBoxPopup.generated.h"
 
-// Делегаты для обработки нажатий кнопок
+// Р”РµР»РµРіР°С‚С‹ РґР»СЏ РѕР±СЂР°Р±РѕС‚РєРё РЅР°Р¶Р°С‚РёР№ РєРЅРѕРїРѕРє
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FMessageBoxDelegate);
 
 /**
@@ -22,31 +22,31 @@ class PROTOTYPING_API UMessageBoxPopup : public UWindowFrameWidget
 	GENERATED_BODY()
 	
     public:
-    // Конструктор, где делаем виджет фокусируемым
+    // РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ, РіРґРµ РґРµР»Р°РµРј РІРёРґР¶РµС‚ С„РѕРєСѓСЃРёСЂСѓРµРјС‹Рј
     UMessageBoxPopup(const FObjectInitializer& ObjectInitializer);
 
     public:
-        // Текст заголовка (должен быть привязан из дизайнера)
-        // Текст сообщения (должен быть привязан из дизайнера)
+        // РўРµРєСЃС‚ Р·Р°РіРѕР»РѕРІРєР° (РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РїСЂРёРІСЏР·Р°РЅ РёР· РґРёР·Р°Р№РЅРµСЂР°)
+        // РўРµРєСЃС‚ СЃРѕРѕР±С‰РµРЅРёСЏ (РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РїСЂРёРІСЏР·Р°РЅ РёР· РґРёР·Р°Р№РЅРµСЂР°)
         UPROPERTY(meta = (BindWidget), BlueprintReadOnly, Category = "MessageBox")
         class UTextBlock* MessageText;
 
-        // Кнопка "Left" (привязана из дизайнера)
+        // РљРЅРѕРїРєР° "Left" (РїСЂРёРІСЏР·Р°РЅР° РёР· РґРёР·Р°Р№РЅРµСЂР°)
         UPROPERTY(meta = (BindWidget), BlueprintReadOnly, Category = "MessageBox")
         class UButton* LeftButton;
 
-        // Кнопка "Right" (привязана из дизайнера)
+        // РљРЅРѕРїРєР° "Right" (РїСЂРёРІСЏР·Р°РЅР° РёР· РґРёР·Р°Р№РЅРµСЂР°)
         UPROPERTY(meta = (BindWidget), BlueprintReadOnly, Category = "MessageBox")
         class UButton* RightButton;
 
-        // Делегаты, которые будут вызываться при нажатии кнопок
+        // Р”РµР»РµРіР°С‚С‹, РєРѕС‚РѕСЂС‹Рµ Р±СѓРґСѓС‚ РІС‹Р·С‹РІР°С‚СЊСЃСЏ РїСЂРё РЅР°Р¶Р°С‚РёРё РєРЅРѕРїРѕРє
         UPROPERTY(BlueprintAssignable, Category = "MessageBox")
         FMessageBoxDelegate OnLeftButtonClicked;
 
         UPROPERTY(BlueprintAssignable, Category = "MessageBox")
         FMessageBoxDelegate OnRightButtonClicked;
 
-        // Функция для установки текста сообщения и надписей на кнопках
+        // Р¤СѓРЅРєС†РёСЏ РґР»СЏ СѓСЃС‚Р°РЅРѕРІРєРё С‚РµРєСЃС‚Р° СЃРѕРѕР±С‰РµРЅРёСЏ Рё РЅР°РґРїРёСЃРµР№ РЅР° РєРЅРѕРїРєР°С…
         UFUNCTION(BlueprintCallable, Category = "MessageBox")
         void SetupMessageBox(const FText& InTitle, const FText& InMessage, const FText& InLeftButtonLabel, const FText& InRightButtonLabel);
 

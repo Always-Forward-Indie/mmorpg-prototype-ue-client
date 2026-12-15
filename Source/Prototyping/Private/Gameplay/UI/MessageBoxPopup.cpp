@@ -6,7 +6,7 @@
 #include "MyGameInstance.h"
 
 
-// Конструктор – делаем виджет фокусируемым
+// РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ вЂ“ РґРµР»Р°РµРј РІРёРґР¶РµС‚ С„РѕРєСѓСЃРёСЂСѓРµРјС‹Рј
 UMessageBoxPopup::UMessageBoxPopup(const FObjectInitializer& ObjectInitializer)
     : Super(ObjectInitializer)
 {
@@ -19,22 +19,22 @@ void UMessageBoxPopup::NativeConstruct()
     WindowKind = EWindowKind::Modal;
     Super::NativeConstruct();
 
-    // Получаем размеры экрана (в пикселях)
+    // РџРѕР»СѓС‡Р°РµРј СЂР°Р·РјРµСЂС‹ СЌРєСЂР°РЅР° (РІ РїРёРєСЃРµР»СЏС…)
     FVector2D ViewportSize(0.f, 0.f);
     if (GEngine && GEngine->GameViewport)
     {
         GEngine->GameViewport->GetViewportSize(ViewportSize);
     }
 
-    // Центр экрана
+    // Р¦РµРЅС‚СЂ СЌРєСЂР°РЅР°
     FVector2D ScreenCenter(ViewportSize.X * 0.5f, ViewportSize.Y * 0.5f);
 
 
     //SetAlignmentInViewport(FVector2D(0.f, 0.f));
-    //Смещаем для центрирования виджета
+    //РЎРјРµС‰Р°РµРј РґР»СЏ С†РµРЅС‚СЂРёСЂРѕРІР°РЅРёСЏ РІРёРґР¶РµС‚Р°
     SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
 
-    // Добавили виджет на экран, сразу ставим позицию
+    // Р”РѕР±Р°РІРёР»Рё РІРёРґР¶РµС‚ РЅР° СЌРєСЂР°РЅ, СЃСЂР°Р·Сѓ СЃС‚Р°РІРёРј РїРѕР·РёС†РёСЋ
     SetPositionInViewport(ScreenCenter, true);
 
     if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
@@ -47,13 +47,13 @@ void UMessageBoxPopup::NativeConstruct()
 
     if (LeftButton)
     {
-        // Привязываем обработчик для кнопки "Left"
+        // РџСЂРёРІСЏР·С‹РІР°РµРј РѕР±СЂР°Р±РѕС‚С‡РёРє РґР»СЏ РєРЅРѕРїРєРё "Left"
         LeftButton->OnClicked.AddDynamic(this, &UMessageBoxPopup::HandleLeftButtonClicked);
     }
 
     if (RightButton)
     {
-        // Привязываем обработчик для кнопки "Right"
+        // РџСЂРёРІСЏР·С‹РІР°РµРј РѕР±СЂР°Р±РѕС‚С‡РёРє РґР»СЏ РєРЅРѕРїРєРё "Right"
         RightButton->OnClicked.AddDynamic(this, &UMessageBoxPopup::HandleRightButtonClicked);
     }
 }
@@ -70,7 +70,7 @@ void UMessageBoxPopup::SetupMessageBox(const FText& InTitle, const FText& InMess
         MessageText->SetText(InMessage);
     }
 
-    // Предполагается, что текст для кнопки является первым дочерним элементом кнопки.
+    // РџСЂРµРґРїРѕР»Р°РіР°РµС‚СЃСЏ, С‡С‚Рѕ С‚РµРєСЃС‚ РґР»СЏ РєРЅРѕРїРєРё СЏРІР»СЏРµС‚СЃСЏ РїРµСЂРІС‹Рј РґРѕС‡РµСЂРЅРёРј СЌР»РµРјРµРЅС‚РѕРј РєРЅРѕРїРєРё.
     if (LeftButton && LeftButton->GetChildAt(0))
     {
         if (UTextBlock* LeftButtonText = Cast<UTextBlock>(LeftButton->GetChildAt(0)))

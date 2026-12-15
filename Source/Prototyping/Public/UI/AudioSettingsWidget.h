@@ -24,21 +24,21 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnAudioSettingsClosed);
  * the visual layout.
  *
  * Required UMG widget names (BindWidget):
- *   - Slider_Master    — master volume slider
- *   - Slider_Music     — music volume slider
- *   - Slider_SFX       — SFX volume slider
- *   - Slider_Ambient   — ambient volume slider
- *   - Slider_UI        — UI sounds volume slider
+ *   - Slider_Master    â€” master volume slider
+ *   - Slider_Music     â€” music volume slider
+ *   - Slider_SFX       â€” SFX volume slider
+ *   - Slider_Ambient   â€” ambient volume slider
+ *   - Slider_UI        â€” UI sounds volume slider
  *
  * Optional UMG widget names (BindWidgetOptional):
- *   - Text_Master      — label showing current master volume value
- *   - Text_Music       — label showing current music volume value
- *   - Text_SFX         — label showing current SFX volume value
- *   - Text_Ambient     — label showing current ambient volume value
- *   - Text_UI          — label showing current UI volume value
- *   - Button_Apply     — saves settings and closes widget
- *   - Button_Close     — closes widget without saving
- *   - Button_Reset     — resets all volumes to 1.0
+ *   - Text_Master      â€” label showing current master volume value
+ *   - Text_Music       â€” label showing current music volume value
+ *   - Text_SFX         â€” label showing current SFX volume value
+ *   - Text_Ambient     â€” label showing current ambient volume value
+ *   - Text_UI          â€” label showing current UI volume value
+ *   - Button_Apply     â€” saves settings and closes widget
+ *   - Button_Close     â€” closes widget without saving
+ *   - Button_Reset     â€” resets all volumes to 1.0
  */
 UCLASS(BlueprintType, Blueprintable)
 class PROTOTYPING_API UAudioSettingsWidget : public UUserWidget
@@ -52,7 +52,7 @@ public:
 	FOnAudioSettingsClosed OnClosed;
 
 	// -----------------------------------------------------------------------
-	// UMG widget bindings — create these sliders/texts in the Blueprint child.
+	// UMG widget bindings â€” create these sliders/texts in the Blueprint child.
 	// -----------------------------------------------------------------------
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
@@ -106,7 +106,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Audio Settings")
 	void ApplySettings();
 
-	/** Reset all volumes to 1.0 (does NOT save — call ApplySettings to persist). */
+	/** Reset all volumes to 1.0 (does NOT save â€” call ApplySettings to persist). */
 	UFUNCTION(BlueprintCallable, Category = "Audio Settings")
 	void ResetToDefaults();
 
@@ -115,7 +115,7 @@ public:
 	void CloseWidget();
 
 	// -----------------------------------------------------------------------
-	// Per-channel callbacks — called automatically by slider OnValueChanged.
+	// Per-channel callbacks â€” called automatically by slider OnValueChanged.
 	// Can also be called from Blueprint.
 	// -----------------------------------------------------------------------
 

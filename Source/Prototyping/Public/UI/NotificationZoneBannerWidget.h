@@ -15,8 +15,8 @@ class UImage;
  * Fades in/out automatically.
  *
  * Blueprint subclass must bind:
- *   Zone_Name_Text    UTextBlock   — localized zone name
- *   Zone_Sub_Text     UTextBlock   — level range + PvP/safe label (BindWidgetOptional)
+ *   Zone_Name_Text    UTextBlock   â€” localized zone name
+ *   Zone_Sub_Text     UTextBlock   â€” level range + PvP/safe label (BindWidgetOptional)
  *   Zone_PvP_Icon     UImage       (BindWidgetOptional)
  *   Zone_Safe_Icon    UImage       (BindWidgetOptional)
  */

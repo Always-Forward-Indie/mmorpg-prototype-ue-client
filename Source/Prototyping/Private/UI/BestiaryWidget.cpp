@@ -35,8 +35,7 @@ void UBestiaryWidget::NativeConstruct()
     // Start collapsed
     SetVisibility(ESlateVisibility::Collapsed);
 
-    // Centre on screen
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
     {

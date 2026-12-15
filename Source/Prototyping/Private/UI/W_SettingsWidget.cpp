@@ -63,13 +63,9 @@ void UW_SettingsWidget::NativeDestruct()
 
 void UW_SettingsWidget::OpenSettings(ESettingsTab Tab)
 {
-    // First show takes the authored Center spot (frame cascades past open
-    // windows); reopens keep the user's position. Screen is not draggable.
-    if (!bPositionInitialized)
-    {
-        PlaceAtDefault();
-        bPositionInitialized = true;
-    }
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise
+    // (authored Center spot + cascade); reopens keep the user's position.
+    // Screen is not draggable.
     SetVisibility(ESlateVisibility::Visible);
     Raise();
     SwitchToTab(Tab);

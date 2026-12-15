@@ -47,7 +47,7 @@ void UInventoryWidget::NativeConstruct()
 	// ����� ���� ����� ���� ���������������
 
 	// ��������� ������� - ������ ������ ���� � ��������
-	PlaceAtDefault();
+	// First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
 
 	// Bind close button event

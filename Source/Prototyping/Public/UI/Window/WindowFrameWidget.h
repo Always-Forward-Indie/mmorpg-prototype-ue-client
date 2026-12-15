@@ -174,6 +174,11 @@ private:
 	bool bResizing = false;
 	// Diagnostic: first drag-move already logged (Verbose spam guard).
 	bool bDragMoveLogged = false;
+	// First-show placement guard: pre-built windows construct hidden in a
+	// burst (cascade sees no neighbours yet, step=0 for all); Raise()
+	// resolves the authored spot + cascade once, re-shows keep the user's
+	// (possibly dragged) position.
+	bool bPlacementDone = false;
 	// Delta-drag state: press snapshot in stable spaces, never desktop-absolute.
 	// PressSlotPos is viewport-relative (slot offsets = SetPositionInViewport
 	// space); PressScreenCursor is raw screen pixels. Move applies only the

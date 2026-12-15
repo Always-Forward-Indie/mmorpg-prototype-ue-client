@@ -50,6 +50,17 @@ void UWindowFrameWidget::PlaceAtDefault()
 
 void UWindowFrameWidget::Raise()
 {
+	// First-show placement lives here, not in NativeConstruct: pre-built
+	// windows are constructed hidden in one burst, so construct-time
+	// placement cascades against nothing (step=0 for all) and a dozen
+	// windows land on the identical spot, hiding each other from clicks.
+	// On first show the neighbours are actually visible and the cascade can
+	// shift; re-shows keep the user's (possibly dragged) position.
+	if (!bPlacementDone)
+	{
+		PlaceAtDefault();
+		bPlacementDone = true;
+	}
 	if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
 	{
 		if (UWindowManager* WM = GI->GetWindowManager())
@@ -187,7 +198,7 @@ FReply UWindowFrameWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, 
 		}
 		bResizing = true;
 		TSharedPtr<SWidget> Slate = GetCachedWidget();
-		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: resize start '%s' this=%p size=(%.1f,%.1f) capture=%d"),
+		UE_LOG(LogGameplay, Display, TEXT("WindowFrame: resize start '%s' this=%p size=(%.1f,%.1f) capture=%d"),
 			*WindowId.ToString(), this, ResizeStartSize.X, ResizeStartSize.Y, Slate.IsValid() ? 1 : 0);
 		if (Slate.IsValid())
 		{
@@ -225,7 +236,7 @@ FReply UWindowFrameWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, 
 		bDragging = true;
 		bDragMoveLogged = false;
 		TSharedPtr<SWidget> DragSlate = GetCachedWidget();
-		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: drag start '%s' this=%p slot=(%.1f,%.1f)%s capture=%d added=%d"),
+		UE_LOG(LogGameplay, Display, TEXT("WindowFrame: drag start '%s' this=%p slot=(%.1f,%.1f)%s capture=%d added=%d"),
 			*WindowId.ToString(), this, PressPos.X, PressPos.Y,
 			bFromSlot ? TEXT("") : TEXT(" fallback-viewport-geo"),
 			DragSlate.IsValid() ? 1 : 0, AddedFlag);
@@ -249,7 +260,7 @@ FReply UWindowFrameWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, co
 	{
 		bDragging = false;
 		bResizing = false;
-		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: up-clear '%s' this=%p"),
+		UE_LOG(LogGameplay, Display, TEXT("WindowFrame: up-clear '%s' this=%p"),
 			*WindowId.ToString(), this);
 		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
 		{
@@ -259,7 +270,7 @@ FReply UWindowFrameWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, co
 	}
 	if (bDragging || bResizing)
 	{
-		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: up-ignored '%s' this=%p drag=%d resize=%d btn=%s"),
+		UE_LOG(LogGameplay, Display, TEXT("WindowFrame: up-ignored '%s' this=%p drag=%d resize=%d btn=%s"),
 			*WindowId.ToString(), this, bDragging ? 1 : 0, bResizing ? 1 : 0,
 			*InMouseEvent.GetEffectingButton().ToString());
 	}
@@ -268,6 +279,23 @@ FReply UWindowFrameWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, co
 
 FReply UWindowFrameWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
+	if ((bDragging || bResizing) && !InMouseEvent.IsMouseButtonDown(EKeys::LeftMouseButton))
+	{
+		// Lost-Up guard: the release never reached NativeOnMouseButtonUp
+		// (observed on login level: stuck bDragging, window following the
+		// bare cursor until the next click). End the gesture here instead of
+		// moving the window. A legit release still delivers its own Up event,
+		// which then arrives with the flags already clear and is harmless.
+		bDragging = false;
+		bResizing = false;
+		UE_LOG(LogGameplay, Display, TEXT("WindowFrame: drag abort-no-button '%s' this=%p"),
+			*WindowId.ToString(), this);
+		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
+		{
+			return FReply::Handled().ReleaseMouseCapture();
+		}
+		return FReply::Handled();
+	}
 	if (bDragging)
 	{
 		const FVector2D MoveCursor = InMouseEvent.GetScreenSpacePosition();
@@ -278,11 +306,6 @@ FReply UWindowFrameWidget::NativeOnMouseMove(const FGeometry& InGeometry, const 
 			UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: drag first-move '%s' this=%p held=%d cursor=(%.1f,%.1f) press=(%.1f,%.1f)"),
 				*WindowId.ToString(), this, bHeld ? 1 : 0, MoveCursor.X, MoveCursor.Y,
 				PressScreenCursor.X, PressScreenCursor.Y);
-		}
-		else if (!bHeld)
-		{
-			UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: drag move-no-button '%s' this=%p cursor=(%.1f,%.1f)"),
-				*WindowId.ToString(), this, MoveCursor.X, MoveCursor.Y);
 		}
 		UpdateDragPosition(MoveCursor);
 		return FReply::Handled();

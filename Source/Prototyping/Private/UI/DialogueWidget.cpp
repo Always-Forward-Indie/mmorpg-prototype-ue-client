@@ -26,8 +26,7 @@ void UDialogueWidget::NativeConstruct()
         CloseButton->OnClicked.AddDynamic(this, &UDialogueWidget::HandleCloseButtonClicked);
     }
 
-    // Position window in the center of the viewport initially
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     SetVisibility(ESlateVisibility::Collapsed);
 

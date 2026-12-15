@@ -27,7 +27,7 @@ void UTitlesWidget::NativeConstruct()
     if (CloseButton)
         CloseButton->OnClicked.AddDynamic(this, &UTitlesWidget::HandleCloseButtonClicked);
 
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     SetVisibility(ESlateVisibility::Collapsed);
 

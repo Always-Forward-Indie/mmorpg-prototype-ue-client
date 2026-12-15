@@ -132,12 +132,7 @@ void UPlayerInspectWidget::ShowInspect(const FPlayerInspectData& Data)
 		Empty->SetColorAndOpacity(FSlateColor(FLinearColor(0.6f, 0.6f, 0.6f)));
 		GearBox->AddChild(Empty);
 	}
-	// First show takes the authored spot (frame cascades past open windows).
-	if (!bPositionInitialized)
-	{
-		PlaceAtDefault();
-		bPositionInitialized = true;
-	}
+	// First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 	// Instance wrapper must never eat hits (window sits above HUD).
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	Raise();

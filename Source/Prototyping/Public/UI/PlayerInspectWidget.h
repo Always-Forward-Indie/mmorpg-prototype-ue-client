@@ -76,7 +76,6 @@ protected:
 protected:
 
 private:
-	bool bPositionInitialized = false;
 	class UScrollBox* GearBox = nullptr;
 	class UTextBlock* HeaderText = nullptr;
 	class UVerticalBox* RootCol = nullptr;

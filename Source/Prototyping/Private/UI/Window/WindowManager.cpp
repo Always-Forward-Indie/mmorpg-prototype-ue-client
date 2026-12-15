@@ -87,7 +87,7 @@ void UWindowManager::PlaceWidgetAtDefault(UUserWidget* Widget, EWindowPlacement 
 	const int32 Step = FindCascadeStep(Cast<UWindowFrameWidget>(Widget), BasePos, Size, VPSize);
 	const FVector2D Pos = FWindowFrameRule::CascadeApply(BasePos, Step, VPSize, Size);
 	Widget->SetPositionInViewport(Pos, false);
-	UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: placed '%s' at (%.1f,%.1f) step=%d"),
+	UE_LOG(LogGameplay, Display, TEXT("WindowManager: placed '%s' at (%.1f,%.1f) step=%d"),
 		*Widget->GetName(), Pos.X, Pos.Y, Step);
 }
 

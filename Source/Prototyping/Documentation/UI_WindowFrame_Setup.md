@@ -46,9 +46,11 @@ frame / close / drag — it fills Top / Content / Bottom slots.
   order. A modal can never sink under a modeless. New windows register on top.
 - First show places: `DefaultPlacement` (Center default, e.g. Inventory =
   BottomRight + `PlacementMargin` 100) then `FindCascadeStep` shifts down-right
-  by 32px per occupied rect (`RectsOverlap`), clamped on-screen. User drags
-  afterwards are never overridden. No per-window position math — call
-  `PlaceAtDefault()` once (construct or first show).
+  by 32px per occupied rect (`RectsOverlap`), clamped on-screen. The placement
+  runs centrally in `UWindowFrameWidget::Raise()` on first show (guarded by
+  `bPlacementDone`) — never in `NativeConstruct`, where pre-built windows are
+  still hidden in a burst and the cascade sees no neighbours (step=0 for all).
+  User drags afterwards are never overridden. No per-window position math.
 - Dim is opt-in: `bDimBackground` (default off) + `DimOpacity` multiply the
   theme `DimColor` alpha (`ApplyDimOpacity`). The manager owns one shared
   fullscreen dim shown one Z below the topmost flagged window (`RefreshDim`

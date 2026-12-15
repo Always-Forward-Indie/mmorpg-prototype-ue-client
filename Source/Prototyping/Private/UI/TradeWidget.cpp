@@ -35,7 +35,7 @@ void UTradeWidget::NativeConstruct()
     if (Cancel_Btn)         Cancel_Btn        ->OnClicked.AddDynamic(this, &UTradeWidget::HandleCancelClicked);
     if (CloseButton)        CloseButton       ->OnClicked.AddDynamic(this, &UTradeWidget::HandleCloseButtonClicked);
 
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     SetVisibility(ESlateVisibility::Collapsed);
 

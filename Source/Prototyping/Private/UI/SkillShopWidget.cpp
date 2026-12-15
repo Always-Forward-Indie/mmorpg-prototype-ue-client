@@ -49,7 +49,7 @@ void USkillShopWidget::NativeConstruct()
     if (CloseButton)
         CloseButton->OnClicked.AddDynamic(this, &USkillShopWidget::HandleCloseButtonClicked);
 
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     SetVisibility(ESlateVisibility::Collapsed);
 

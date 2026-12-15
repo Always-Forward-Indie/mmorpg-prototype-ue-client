@@ -49,7 +49,7 @@ void URepairShopWidget::NativeConstruct()
     if (Repair_All_Btn)
         Repair_All_Btn->OnClicked.AddDynamic(this, &URepairShopWidget::HandleRepairAllClicked);
 
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     SetVisibility(ESlateVisibility::Collapsed);
 

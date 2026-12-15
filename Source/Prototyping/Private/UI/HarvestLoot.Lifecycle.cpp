@@ -29,8 +29,7 @@ void UHarvestLootWidget::NativeConstruct()
 
 	// Set up for dragging
 
-	// Set initial position (center of screen)
-	PlaceAtDefault();
+	// First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
 	// Initialize widget but don't bind to HarvestManager yet
 	InitializeWidget();

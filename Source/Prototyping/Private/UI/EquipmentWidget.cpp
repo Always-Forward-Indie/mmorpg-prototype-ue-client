@@ -87,7 +87,7 @@ void UEquipmentWidget::NativeConstruct()
     if (!EquipContextMenuWidget)
         UE_LOG(LogGameplay, Warning, TEXT("EquipmentWidget: no context menu — set EquipContextMenuWidgetClass in WBP details (RMB will be a no-op)."));
 
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     SetVisibility(ESlateVisibility::Collapsed);
 

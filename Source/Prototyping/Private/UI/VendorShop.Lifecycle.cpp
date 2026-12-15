@@ -53,7 +53,7 @@ void UVendorShopWidget::NativeConstruct()
     if (Sell_Junk_Button)
         Sell_Junk_Button->OnClicked.AddDynamic(this, &UVendorShopWidget::SellJunkItems);
 
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     SetVisibility(ESlateVisibility::Collapsed);
 

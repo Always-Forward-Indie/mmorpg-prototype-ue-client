@@ -38,7 +38,7 @@ void UBestiaryEntryWidget::NativeConstruct()
     // Center standalone widgets on screen (embedded widgets have a parent and are positioned by layout)
     if (!GetParent())
     {
-        PlaceAtDefault();
+        // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
     }
 
     if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))

@@ -25,7 +25,7 @@ void UReputationWidget::NativeConstruct()
     if (CloseButton)
         CloseButton->OnClicked.AddDynamic(this, &UReputationWidget::HandleCloseButtonClicked);
 
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     SetVisibility(ESlateVisibility::Collapsed);
 

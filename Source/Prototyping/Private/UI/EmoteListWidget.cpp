@@ -44,8 +44,7 @@ void UEmoteListWidget::NativeConstruct()
         CategoryDance_Button->OnClicked.AddDynamic(this, &UEmoteListWidget::HandleCategoryDance);
     }
 
-    // Center on screen
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     SetVisibility(ESlateVisibility::Collapsed);
 

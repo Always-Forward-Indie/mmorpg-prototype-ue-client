@@ -38,8 +38,7 @@ void UAvailableSkillsWidget::NativeConstruct()
 
     // Set up for dragging
 
-    // Set initial position (center of screen)
-    PlaceAtDefault();
+    // First-show placement is ensured centrally by UWindowFrameWidget::Raise().
 
     if (UWidget* Root = GetRootWidget())
     {

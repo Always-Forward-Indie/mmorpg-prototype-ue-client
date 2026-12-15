@@ -145,7 +145,13 @@ public:
 private:
 	bool bDragging = false;
 	bool bResizing = false;
-	FVector2D DragOffset = FVector2D::ZeroVector;
+	// Delta-drag state: press snapshot in stable spaces, never desktop-absolute.
+	// PressSlotPos is viewport-relative (slot offsets = SetPositionInViewport
+	// space); PressScreenCursor is raw screen pixels. Move applies only the
+	// scaled delta, so viewport origin can never leak into the position and a
+	// bare click (no move) changes nothing.
+	FVector2D PressScreenCursor = FVector2D::ZeroVector;
+	FVector2D PressSlotPos = FVector2D::ZeroVector;
 	FVector2D ResizeStartSize = FVector2D::ZeroVector;
 	FVector2D ResizeStartCursor = FVector2D::ZeroVector;
 	FVector2D CurrentViewportPosition = FVector2D::ZeroVector;

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "WindowFrameRule.generated.h"
@@ -84,20 +84,21 @@ struct PROTOTYPING_API FWindowFrameRule
 	}
 
 	/**
-	 * Drag math (pure, headless-pinned): offset between cursor and window
-	 * top-left in viewport units, then re-applied with viewport clamping.
-	 * Producers must call these (never re-implement) so the no-jump
-	 * contract is covered by MMO.UI.WindowFrame.
+	 * Delta-drag math (pure, headless-pinned): press snapshot plus scaled
+	 * cursor delta, then viewport clamping. Producers call these, never
+	 * re-implement: a bare press (zero delta) must return the press position
+	 * unchanged (no click-jump), and desktop origin must cancel out.
 	 */
-	static FVector2D ComputeDragOffset(const FVector2D& CursorVP, const FVector2D& TopLeftVP)
+	static FVector2D PressDelta(const FVector2D& PressScreen, const FVector2D& CursorScreen, float Scale)
 	{
-		return CursorVP - TopLeftVP;
+		const float SafeScale = FMath::Max(Scale, 0.01f);
+		return (CursorScreen - PressScreen) / SafeScale;
 	}
 
-	static FVector2D ClampDragPosition(const FVector2D& CursorVP, const FVector2D& DragOffset,
+	static FVector2D ClampDragPosition(const FVector2D& PressPos, const FVector2D& Delta,
 		const FVector2D& ViewportSizeVP, const FVector2D& WindowSize)
 	{
-		FVector2D Pos = CursorVP - DragOffset;
+		FVector2D Pos = PressPos + Delta;
 		Pos.X = FMath::Clamp(Pos.X, 0.0f, FMath::Max(0.0f, ViewportSizeVP.X - WindowSize.X));
 		Pos.Y = FMath::Clamp(Pos.Y, 0.0f, FMath::Max(0.0f, ViewportSizeVP.Y - WindowSize.Y));
 		return Pos;

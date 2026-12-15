@@ -1,4 +1,4 @@
-#include "Misc/AutomationTest.h"
+﻿#include "Misc/AutomationTest.h"
 #include "Utils/NetCore/WindowFrameRule.h"
 
 // Window-frame policy: kind predicates + size presets live in FWindowFrameRule.
@@ -32,15 +32,19 @@ bool FWindowFrameRuleTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("medium preset"), R::DefaultSizeFor(EWindowSizePreset::Medium).Equals(FVector2D(720.0f, 480.0f)));
 	TestTrue(TEXT("large preset"), R::DefaultSizeFor(EWindowSizePreset::Large).Equals(FVector2D(1024.0f, 640.0f)));
 	TestTrue(TEXT("custom no default"), R::DefaultSizeFor(EWindowSizePreset::Custom).IsZero());
-	// Drag no-jump contract: offset is cursor minus live top-left, re-applied
-	// with viewport clamping (producers call this, never re-implement).
-	TestTrue(TEXT("drag offset keeps grab point"),
-		R::ComputeDragOffset(FVector2D(500.0f, 300.0f), FVector2D(400.0f, 250.0f)).Equals(FVector2D(100.0f, 50.0f)));
+	// Delta-drag no-jump contract: press snapshot plus scaled cursor delta,
+	// then viewport clamping. A bare press (zero delta) returns the press
+	// position unchanged, so a click without movement never shifts the window.
+	TestTrue(TEXT("drag delta scales cursor movement"),
+		R::PressDelta(FVector2D(500.0f, 300.0f), FVector2D(520.0f, 310.0f), 1.0f).Equals(FVector2D(20.0f, 10.0f)));
+	TestTrue(TEXT("drag bare press keeps position"),
+		R::ClampDragPosition(FVector2D(400.0f, 250.0f), FVector2D::ZeroVector,
+			FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f)).Equals(FVector2D(400.0f, 250.0f)));
 	TestTrue(TEXT("drag re-applies without jump"),
-		R::ClampDragPosition(FVector2D(520.0f, 310.0f), FVector2D(100.0f, 50.0f),
+		R::ClampDragPosition(FVector2D(400.0f, 250.0f), FVector2D(20.0f, 10.0f),
 			FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f)).Equals(FVector2D(420.0f, 260.0f)));
 	TestTrue(TEXT("drag clamps to viewport"),
-		R::ClampDragPosition(FVector2D(1900.0f, 1060.0f), FVector2D(100.0f, 50.0f),
+		R::ClampDragPosition(FVector2D(1100.0f, 550.0f), FVector2D(200.0f, 100.0f),
 			FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f)).Equals(FVector2D(1200.0f, 600.0f)));
 	return true;
 }

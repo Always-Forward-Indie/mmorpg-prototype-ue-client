@@ -1,7 +1,8 @@
-#include "UI/Window/WindowFrameWidget.h"
+﻿#include "UI/Window/WindowFrameWidget.h"
 #include "UI/Window/WindowTheme.h"
 #include "Prototyping.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
+#include "Blueprint/GameViewportSubsystem.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/NamedSlot.h"
@@ -161,22 +162,33 @@ FReply UWindowFrameWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, 
 	}
 	if (bEffDraggable && (!IsValid(HeaderDragArea) || IsPressOnHandle(HeaderDragArea, ScreenCursor)))
 	{
-		const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-		const FVector2D CursorVP = ScreenCursor / Scale;
-		// Live event geometry, never the tick cache: GetCachedGeometry()
-		// lags one frame after layout invalidation (show/resize/theme),
-		// and that stale delta was the drag-start jump.
-		const FVector2D TopLeftVP = InGeometry.GetAbsolutePosition() / Scale;
-		DragOffset = FWindowFrameRule::ComputeDragOffset(CursorVP, TopLeftVP);
-		// Canonicalize slot space so SetPositionInViewport round-trips:
-		// the engine resets anchors to (0,0) but keeps alignment, so a
-		// centered alignment would reinterpret Pos and jump. Re-assert the
-		// same visual spot in (0,0)/(0,0) space before capturing.
-		SetAnchorsInViewport(FAnchors(0.f, 0.f, 0.f, 0.f));
-		SetAlignmentInViewport(FVector2D::ZeroVector);
-		SetPositionInViewport(TopLeftVP, false);
-		CurrentViewportPosition = TopLeftVP;
+		// Delta-drag: snapshot the press in stable spaces, move nothing yet.
+		// Slot offsets live in SetPositionInViewport space (viewport-relative),
+		// so the desktop origin cancels out in the delta and a bare click
+		// without mouse movement cannot shift the window.
+		FVector2D PressPos = CurrentViewportPosition;
+		bool bFromSlot = false;
+		if (UGameViewportSubsystem* ViewportSub = UGameViewportSubsystem::Get())
+		{
+			if (ViewportSub->IsWidgetAdded(this))
+			{
+				const FGameViewportWidgetSlot ViewportSlot = ViewportSub->GetWidgetSlot(this);
+				PressPos = FVector2D(ViewportSlot.Offsets.Left, ViewportSlot.Offsets.Top);
+				bFromSlot = true;
+			}
+		}
+		if (!bFromSlot)
+		{
+			const FGeometry ViewportGeo = UWidgetLayoutLibrary::GetViewportWidgetGeometry(this);
+			PressPos = ViewportGeo.AbsoluteToLocal(InGeometry.GetAbsolutePosition());
+		}
+		PressScreenCursor = ScreenCursor;
+		PressSlotPos = PressPos;
+		CurrentViewportPosition = PressPos;
 		bDragging = true;
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: drag start '%s' slot=(%.1f,%.1f)%s"),
+			*WindowId.ToString(), PressPos.X, PressPos.Y,
+			bFromSlot ? TEXT("") : TEXT(" fallback-viewport-geo"));
 		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
 		{
 			return FReply::Handled().CaptureMouse(Slate.ToSharedRef());
@@ -238,8 +250,8 @@ void UWindowFrameWidget::UpdateDragPosition(const FVector2D& ScreenCursorPos)
 	{
 		Size = ResolveDefaultSize();
 	}
-	const FVector2D CursorVP = ScreenCursorPos / Scale;
-	const FVector2D Pos = FWindowFrameRule::ClampDragPosition(CursorVP, DragOffset, VP, Size);
+	const FVector2D Delta = FWindowFrameRule::PressDelta(PressScreenCursor, ScreenCursorPos, Scale);
+	const FVector2D Pos = FWindowFrameRule::ClampDragPosition(PressSlotPos, Delta, VP, Size);
 	CurrentViewportPosition = Pos;
 	SetPositionInViewport(Pos, false);
 }

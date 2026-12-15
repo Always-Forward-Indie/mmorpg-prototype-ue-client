@@ -106,6 +106,7 @@ void UEmoteListWidget::OpenEmoteList()
 {
     RebuildGrid(ActiveCategory);
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     bIsVisible = true;
     OnEmoteListVisibilityChanged.Broadcast();
 }

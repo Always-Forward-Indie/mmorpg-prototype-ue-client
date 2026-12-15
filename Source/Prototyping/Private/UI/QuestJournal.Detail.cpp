@@ -147,6 +147,7 @@ void UQuestJournalWidget::ToggleJournal()
             }
         }
         SetVisibility(ESlateVisibility::Visible);
+        Raise();
         OnQuestJournalVisibilityChanged.Broadcast(true);
     }
 }

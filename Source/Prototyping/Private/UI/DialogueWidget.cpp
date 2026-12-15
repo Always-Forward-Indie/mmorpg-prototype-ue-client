@@ -175,6 +175,7 @@ void UDialogueWidget::ShowDialogueNode(const FDialogueNodeData& NodeData)
     PopulateChoices(NodeData.choices);
 
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     OnDialogueVisibilityChanged.Broadcast(true);
 }
 
@@ -191,6 +192,7 @@ void UDialogueWidget::ShowError(const FDialogueErrorData& ErrorData)
         Choices_Box->ClearChildren();
     }
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
 }
 
 void UDialogueWidget::HideDialogue()

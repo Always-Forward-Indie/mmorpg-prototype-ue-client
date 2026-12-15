@@ -68,6 +68,7 @@ void UAvailableSkillsWidget::ShowWidget()
         // interactive, but the panel's own background doesn't block drag events
         // that should reach lower-Z widgets (the skill bar).
         SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+        Raise();
         
         // НЕ управляем курсором здесь - это делает UIManager
         // Уведомляем UIManager об изменении видимости

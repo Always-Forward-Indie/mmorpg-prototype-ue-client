@@ -85,6 +85,7 @@ void UReputationWidget::OpenReputation()
 {
     RefreshAll();
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     OnReputationVisibilityChanged.Broadcast();
 }
 

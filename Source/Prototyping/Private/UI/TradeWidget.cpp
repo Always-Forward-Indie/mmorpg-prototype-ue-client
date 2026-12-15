@@ -127,6 +127,7 @@ void UTradeWidget::OpenTrade()
         Gold_Input->SetText(FText::FromString(TEXT("0")));
     RebuildInventoryList();
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     OnTradeVisibilityChanged.Broadcast(true);
 }
 

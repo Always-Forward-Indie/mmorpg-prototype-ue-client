@@ -257,6 +257,7 @@ void UEquipmentWidget::ToggleEquipment()
     {
         RefreshEquipmentDisplay();
         SetVisibility(ESlateVisibility::Visible);
+        Raise();
         OnEquipmentVisibilityChanged.Broadcast(true);
     }
 }

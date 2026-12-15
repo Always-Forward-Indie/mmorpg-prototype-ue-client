@@ -111,6 +111,7 @@ void UBestiaryWidget::OpenBestiary()
 {
     RebuildMobList();
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     OnBestiaryVisibilityChanged.Broadcast(true);
 }
 
@@ -194,6 +195,7 @@ void UBestiaryWidget::HandleBestiaryEntryReceived(const FBestiaryEntryStruct& En
     {
         Target->DisplayEntry(Entry);
         Target->SetVisibility(ESlateVisibility::Visible);
+        Target->Raise();
     }
 }
 

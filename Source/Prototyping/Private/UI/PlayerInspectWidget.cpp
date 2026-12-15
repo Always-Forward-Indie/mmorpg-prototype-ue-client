@@ -140,6 +140,7 @@ void UPlayerInspectWidget::ShowInspect(const FPlayerInspectData& Data)
 	}
 	// Instance wrapper must never eat hits (window sits above HUD).
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	Raise();
 
 	if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
 	{

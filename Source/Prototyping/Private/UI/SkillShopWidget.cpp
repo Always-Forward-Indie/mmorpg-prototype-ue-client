@@ -84,6 +84,7 @@ void USkillShopWidget::OpenShop()
     ClearStatus();
     RefreshDisplay();
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     OnSkillShopVisibilityChanged.Broadcast(true);
 }
 

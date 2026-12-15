@@ -71,6 +71,7 @@ void UW_SettingsWidget::OpenSettings(ESettingsTab Tab)
         bPositionInitialized = true;
     }
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     SwitchToTab(Tab);
     if (UMyGameInstance* DimGI = Cast<UMyGameInstance>(GetGameInstance()))
     {

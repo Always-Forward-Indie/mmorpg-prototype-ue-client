@@ -41,6 +41,7 @@ void UHarvestLootWidget::ShowWidget()
 	{
 		bIsVisible = true;
 		SetVisibility(ESlateVisibility::Visible);
+		Raise();
 		
 		// �� ��������� �������� ����� - ��� ������ UIManager
 		// ���������� UIManager �� ��������� ���������

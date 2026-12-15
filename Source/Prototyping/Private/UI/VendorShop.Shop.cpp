@@ -32,6 +32,7 @@ void UVendorShopWidget::OpenShop(EVendorTab DefaultTab)
     RefreshBuyCartDisplay();
     RefreshSellCartDisplay();
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     SwitchToTab(DefaultTab);
     OnVendorShopVisibilityChanged.Broadcast(true);
 }

@@ -58,6 +58,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
 	void PlaceAtDefault();
 
+	/** Bring to front on show/reopen (clicks already raise via focus). */
+	UFUNCTION(BlueprintCallable, Category = "Window|Frame")
+	void Raise();
+
 protected:
 	virtual void NativePreConstruct() override;
 	virtual void NativeConstruct() override;

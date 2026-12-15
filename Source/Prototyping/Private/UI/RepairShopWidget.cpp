@@ -122,6 +122,7 @@ void URepairShopWidget::OpenShop()
     UpdateGoldText();
     RefreshDisplay();
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     OnRepairShopVisibilityChanged.Broadcast(true);
 }
 

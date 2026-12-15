@@ -48,6 +48,17 @@ void UWindowFrameWidget::PlaceAtDefault()
 	SetAlignmentInViewport(FVector2D::ZeroVector);
 }
 
+void UWindowFrameWidget::Raise()
+{
+	if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
+	{
+		if (UWindowManager* WM = GI->GetWindowManager())
+		{
+			WM->BringToFront(this);
+		}
+	}
+}
+
 void UWindowFrameWidget::CloseWindow()
 {
 	OnWindowClosed.Broadcast(this);

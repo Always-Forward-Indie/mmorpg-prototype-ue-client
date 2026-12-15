@@ -160,6 +160,7 @@ void UPlayerStatsWidget::OpenStats()
     RefreshAll(Stats);
 
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     UpdateCountdownTimer();
     OnStatsVisibilityChanged.Broadcast();
 }

@@ -103,6 +103,7 @@ void UTitlesWidget::OpenTitles()
         : (Manager ? Manager->GetCachedState() : CachedState));
 
     SetVisibility(ESlateVisibility::Visible);
+    Raise();
     OnTitlesVisibilityChanged.Broadcast();
 }
 

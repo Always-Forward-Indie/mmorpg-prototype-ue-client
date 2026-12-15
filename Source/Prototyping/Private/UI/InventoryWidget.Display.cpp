@@ -202,6 +202,11 @@ void UInventoryWidget::SetInventoryVisible(bool bVisible)
 	bIsInventoryVisible = bVisible;
 	SetVisibility(bVisible ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
 
+	if (bVisible)
+	{
+		Raise();
+	}
+
 	if (!bVisible)
 	{
 		HideTooltip();

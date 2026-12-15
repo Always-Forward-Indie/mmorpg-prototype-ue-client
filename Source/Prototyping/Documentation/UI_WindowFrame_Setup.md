@@ -65,7 +65,8 @@ frame / close / drag — it fills Top / Content / Bottom slots.
    reparent `WBP_*` to `WBP_WindowFrame` (or set parent class to the matching
    `U*Widget`), bind the frame parts from step 2, move catalogue/grid/list
    content into `ContentSlot`, tabs/search into `TopSlot`, confirm buttons into
-   `BottomSlot`, set `WindowId, WindowKind, SizePreset, WindowTitle` in Details,
+   `BottomSlot`, set `WindowTitle, SizePreset, DefaultPlacement` in Details
+   (`WindowId`/`WindowKind` are code-owned and read-only there),
    delete legacy `Close_Button/DragHandle/InventoryTitle` widgets.
    Per-instance tweaks only; style stays in the DataAsset.
 4. Registration is automatic (`NativeConstruct` → `WindowManager->RegisterWindow`).

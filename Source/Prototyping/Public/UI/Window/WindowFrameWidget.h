@@ -105,11 +105,14 @@ protected:
 	UWidget* ResizeHandle = nullptr;
 
 public:
-	/** Stable id for size/pos persistence + manager stack. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	/** Stable id for size/pos persistence + manager stack. Code-owned (set in
+	 *  NativeConstruct); visible in editor for diagnostics, not editable. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Window")
 	FName WindowId = NAME_None;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
+	/** Behavior contract. Code-owned like WindowId; per-window tweaks go
+	 *  through bOverrideBehavior + bClosable/bDraggable/bResizable. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Window")
 	EWindowKind WindowKind = EWindowKind::Modeless;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")

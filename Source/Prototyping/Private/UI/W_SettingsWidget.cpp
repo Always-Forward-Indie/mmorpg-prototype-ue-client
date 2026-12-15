@@ -6,6 +6,10 @@ void UW_SettingsWidget::NativeConstruct()
 {
     WindowId = TEXT("Settings");
     WindowKind = EWindowKind::Screen;
+    // Screen is fixed by default; settings drag like the rest (C++ side,
+    // no BP changes): header drag moves the window.
+    bOverrideBehavior = true;
+    bDraggable = true;
     Super::NativeConstruct();
 
     if (bDelegatesBound) { return; }
@@ -65,7 +69,7 @@ void UW_SettingsWidget::OpenSettings(ESettingsTab Tab)
 {
     // First-show placement is ensured centrally by UWindowFrameWidget::Raise
     // (authored Center spot + cascade); reopens keep the user's position.
-    // Screen is not draggable.
+    // Draggable via the bOverrideBehavior override in NativeConstruct.
     SetVisibility(ESlateVisibility::Visible);
     Raise();
     SwitchToTab(Tab);

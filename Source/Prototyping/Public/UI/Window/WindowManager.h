@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Blueprint/UserWidget.h"
+#include "Blueprint/GameViewportSubsystem.h"
 #include "Utils/NetCore/WindowFrameRule.h"
 #include "WindowManager.generated.h"
 
@@ -84,8 +85,23 @@ private:
 	UPROPERTY()
 	TWeakObjectPtr<UWorld> WorldContext;
 
-	/** Rewrites viewport Z inside one kind band in stack order (last = top). */
-	void RenormalizeBandZ(EWindowKind Kind);
+	/** Rewrites viewport Z for the whole stack in order (last = top).
+	 *  Unpinned windows take ZOrderBase()+i, pinned ones ZPinnedBase()+j. */
+	void RenormalizeZ();
+
+	/** Deferred outer-overlay sync: SetWidgetSlot only updates the stored
+	 *  slot and the inner canvas — the outer SOverlay Z is fixed once at
+	 *  AddWidget time, so without a re-add the visual order never follows
+	 *  the stack (clicked window stays visually under). The re-add runs on
+	 *  the next tick, never inside Preview input routing. */
+	void RequestOuterZSync(UWindowFrameWidget* Window);
+	void ScheduleOuterSyncFlush();
+	void FlushOuterZSync();
+	bool ReAddHostOuter(UWidget* Widget, int32 StoredZ);
+
+	TArray<TWeakObjectPtr<UWindowFrameWidget>> PendingOuterSync;
+	bool bOuterSyncScheduled = false;
+	bool bDimSyncPending = false;
 
 	bool OverlapsVisible(const UWindowFrameWidget* Requester, const FVector2D& Pos,
 		const FVector2D& Size) const;

@@ -5,6 +5,9 @@
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/Border.h"
 #include "UI/Window/WindowTheme.h"
+#include "Containers/Ticker.h"
+#include "Engine/GameViewportClient.h"
+#include "Widgets/Layout/SConstraintCanvas.h"
 
 UWindowManager::UWindowManager()
 {
@@ -28,6 +31,9 @@ void UWindowManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	DimLayer = nullptr;
 	WindowStack.Empty();
+	PendingOuterSync.Reset();
+	bOuterSyncScheduled = false;
+	bDimSyncPending = false;
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -42,8 +48,8 @@ void UWindowManager::RegisterWindow(UWindowFrameWidget* Window)
 	Window->OnWindowFocusRequested.AddDynamic(this, &UWindowManager::HandleFrameFocus);
 	Window->OnWindowClosed.RemoveDynamic(this, &UWindowManager::HandleFrameClosed);
 	Window->OnWindowClosed.AddDynamic(this, &UWindowManager::HandleFrameClosed);
-	// New windows open on top inside their kind band.
-	RenormalizeBandZ(Window->WindowKind);
+	// New windows open on top in the shared Z order.
+	RenormalizeZ();
 	RefreshDim();
 }
 
@@ -89,6 +95,31 @@ void UWindowManager::PlaceWidgetAtDefault(UUserWidget* Widget, EWindowPlacement 
 	Widget->SetPositionInViewport(Pos, false);
 	UE_LOG(LogGameplay, Display, TEXT("WindowManager: placed '%s' at (%.1f,%.1f) step=%d"),
 		*Widget->GetName(), Pos.X, Pos.Y, Step);
+	if (Step >= FWindowFrameRule::MaxCascadeSteps())
+	{
+		// Diagnostic: cascade exhausted — dump who blocks the authored spot
+		// (visible + viewport-added stack members with live slots/sizes).
+		UGameViewportSubsystem* DumpSub = UGameViewportSubsystem::Get();
+		for (UWindowFrameWidget* Other : WindowStack)
+		{
+			if (!IsValid(Other) || !Other->IsVisible())
+			{
+				continue;
+			}
+			const bool bAdded = DumpSub ? DumpSub->IsWidgetAdded(Other) : false;
+			FVector2D WP = FVector2D::ZeroVector;
+			int32 WZ = -1;
+			const FVector2D WS = Other->GetDesiredSize();
+			if (bAdded)
+			{
+				const FGameViewportWidgetSlot S = DumpSub->GetWidgetSlot(Other);
+				WP = FVector2D(S.Offsets.Left, S.Offsets.Top);
+				WZ = S.ZOrder;
+			}
+			UE_LOG(LogGameplay, Display, TEXT("WindowManager: cascade-blocker '%s' this=%p added=%d pos=(%.1f,%.1f) size=(%.0f,%.0f) z=%d"),
+				*Other->WindowId.ToString(), Other, bAdded ? 1 : 0, WP.X, WP.Y, WS.X, WS.Y, WZ);
+		}
+	}
 }
 
 void UWindowManager::RefreshDim()
@@ -116,7 +147,13 @@ void UWindowManager::RefreshDim()
 	DimSlot.ZOrder = WinSlot.ZOrder - 1;
 	if (Sub->IsWidgetAdded(DimLayer))
 	{
+		const FGameViewportWidgetSlot OldDimSlot = Sub->GetWidgetSlot(DimLayer);
 		Sub->SetWidgetSlot(DimLayer, DimSlot);
+		if (OldDimSlot.ZOrder != DimSlot.ZOrder)
+		{
+			bDimSyncPending = true;
+			ScheduleOuterSyncFlush();
+		}
 	}
 	else
 	{
@@ -126,7 +163,8 @@ void UWindowManager::RefreshDim()
 		? Top->Theme->DimColor
 		: FLinearColor(0.f, 0.f, 0.f, 0.5f);
 	DimLayer->SetBrushColor(FWindowFrameRule::ApplyDimOpacity(BaseDim, Top->DimOpacity));
-	DimLayer->SetVisibility(ESlateVisibility::Visible);
+	// Fullscreen dim must never eat clicks meant for windows below it.
+	DimLayer->SetVisibility(ESlateVisibility::HitTestInvisible);
 	UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: dim on behind '%s' z=%d"),
 		*Top->WindowId.ToString(), DimSlot.ZOrder);
 }
@@ -224,47 +262,159 @@ void UWindowManager::BringToFront(UWindowFrameWidget* Window)
 	WindowStack.Add(Window);
 	// The stack is the source of truth for GetTopWindow/HasModalOpen AND
 	// for the real viewport Z-order: rewrite Zs in stack order so the
-	// clicked window renders above the rest of its kind band.
-	RenormalizeBandZ(Window->WindowKind);
+	// clicked window renders above the rest.
+	RenormalizeZ();
 	RefreshDim();
 	UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: front '%s' depth=%d"),
 		*Window->WindowId.ToString(), WindowStack.Num());
+	// Outer overlay sync is deferred (re-add fixes the real draw order).
+	RequestOuterZSync(Window);
 }
 
-void UWindowManager::RenormalizeBandZ(EWindowKind Kind)
+void UWindowManager::RequestOuterZSync(UWindowFrameWidget* Window)
 {
-	// Only draggable window kinds participate: popups close on focus loss,
-	// screens are single fullscreen layers with authored Z.
-	if (Kind != EWindowKind::Modal && Kind != EWindowKind::Modeless)
+	if (!IsValid(Window))
 	{
-		UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: renormalize-skip kind=%d (screen/popup keep authored Z)"), (int32)Kind);
 		return;
 	}
+	PendingOuterSync.AddUnique(TWeakObjectPtr<UWindowFrameWidget>(Window));
+	ScheduleOuterSyncFlush();
+}
+
+void UWindowManager::ScheduleOuterSyncFlush()
+{
+	if (bOuterSyncScheduled)
+	{
+		return;
+	}
+	bOuterSyncScheduled = true;
+	TWeakObjectPtr<UWindowManager> WeakThis(this);
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda(
+		[WeakThis](float) -> bool
+		{
+			if (UWindowManager* Strong = WeakThis.Get())
+			{
+				Strong->FlushOuterZSync();
+			}
+			return false;
+		}
+	), 0.0f);
+}
+
+bool UWindowManager::ReAddHostOuter(UWidget* Widget, int32 StoredZ)
+{
+	if (!IsValid(Widget))
+	{
+		return false;
+	}
+	// The viewport host (SConstraintCanvas) is an ancestor of the widget's
+	// Slate wrapper. Re-adding the HOST keeps the wrapper and the whole
+	// UWidget subtree alive: no NativeDestruct/NativeConstruct churn (which
+	// re-ran every widget's Construct per click, double-binding buttons and
+	// recreating popups), no lost mouse capture mid-drag.
+	TSharedPtr<SWidget> Node = Widget->GetCachedWidget();
+	TSharedPtr<SConstraintCanvas> Host;
+	for (int32 Hop = 0; Hop < 4 && Node.IsValid(); ++Hop)
+	{
+		Node = Node->GetParentWidget();
+		if (Node.IsValid() && Node->GetTypeAsString() == TEXT("SConstraintCanvas"))
+		{
+			Host = StaticCastSharedPtr<SConstraintCanvas>(Node);
+			break;
+		}
+	}
+	UWorld* World = Widget->GetWorld();
+	UGameViewportClient* VC = World ? World->GetGameViewport() : nullptr;
+	if (!Host.IsValid() || !VC)
+	{
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: re-add-skip '%s' host=%d vc=%d"),
+			*Widget->GetName(), Host.IsValid() ? 1 : 0, VC ? 1 : 0);
+		return false;
+	}
+	VC->RemoveViewportWidgetContent(Host.ToSharedRef());
+	// +10 mirrors UGameViewportSubsystem::AddToScreen (built-ins stay below).
+	VC->AddViewportWidgetContent(Host.ToSharedRef(), StoredZ + 10);
+	return true;
+}
+
+void UWindowManager::FlushOuterZSync()
+{
+	bOuterSyncScheduled = false;
+	UGameViewportSubsystem* Sub = UGameViewportSubsystem::Get();
+	if (!Sub)
+	{
+		PendingOuterSync.Reset();
+		bDimSyncPending = false;
+		return;
+	}
+	for (TWeakObjectPtr<UWindowFrameWidget> WeakW : PendingOuterSync)
+	{
+		UWindowFrameWidget* W = WeakW.Get();
+		if (!IsValid(W) || !Sub->IsWidgetAdded(W))
+		{
+			continue;
+		}
+		const FGameViewportWidgetSlot Slot = Sub->GetWidgetSlot(W);
+		const bool bOk = ReAddHostOuter(W, Slot.ZOrder);
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: re-add '%s' this=%p z=%d ok=%d"),
+			*W->WindowId.ToString(), W, Slot.ZOrder, bOk ? 1 : 0);
+	}
+	PendingOuterSync.Reset();
+	if (bDimSyncPending)
+	{
+		bDimSyncPending = false;
+		if (IsValid(DimLayer) && Sub->IsWidgetAdded(DimLayer))
+		{
+			const FGameViewportWidgetSlot DimSlot = Sub->GetWidgetSlot(DimLayer);
+			const bool bOk = ReAddHostOuter(DimLayer, DimSlot.ZOrder);
+			UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: dim re-add z=%d ok=%d"),
+				DimSlot.ZOrder, bOk ? 1 : 0);
+		}
+	}
+}
+
+void UWindowManager::RenormalizeZ()
+{
 	UGameViewportSubsystem* Sub = UGameViewportSubsystem::Get();
 	if (!Sub)
 	{
 		return;
 	}
-	const int32 Base = FWindowFrameRule::ZBandBase(Kind);
-	int32 Index = 0;
-	for (UWindowFrameWidget* W : WindowStack)
+	int32 NormalIndex = 0;
+	int32 PinnedIndex = 0;
+	// Two passes in stack order: plain windows first, pinned ones above.
+	// Kinds no longer own Z bands — stack position decides for every kind.
+	for (int32 Pass = 0; Pass < 2; ++Pass)
 	{
-		if (!IsValid(W) || W->WindowKind != Kind)
+		for (UWindowFrameWidget* W : WindowStack)
 		{
-			continue;
+			if (!IsValid(W))
+			{
+				continue;
+			}
+			const bool bPinned = W->bAlwaysOnTop;
+			if ((Pass == 1) != bPinned)
+			{
+				continue;
+			}
+			if (!Sub->IsWidgetAdded(W))
+			{
+				UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: renormalize-skip '%s' this=%p not-in-viewport"),
+					*W->WindowId.ToString(), W);
+				continue;
+			}
+			FGameViewportWidgetSlot Slot = Sub->GetWidgetSlot(W);
+			const int32 OldZ = Slot.ZOrder;
+			Slot.ZOrder = FWindowFrameRule::ZForOrderIndex(
+				bPinned ? PinnedIndex++ : NormalIndex++, bPinned);
+			if (OldZ == Slot.ZOrder)
+			{
+				continue;
+			}
+			Sub->SetWidgetSlot(W, Slot);
+			UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: renormalize '%s' this=%p z=%d->%d%s"),
+				*W->WindowId.ToString(), W, OldZ, Slot.ZOrder, bPinned ? TEXT(" pinned") : TEXT(""));
 		}
-		if (!Sub->IsWidgetAdded(W))
-		{
-			UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: renormalize-skip '%s' this=%p not-in-viewport"),
-				*W->WindowId.ToString(), W);
-			continue;
-		}
-		FGameViewportWidgetSlot Slot = Sub->GetWidgetSlot(W);
-		const int32 OldZ = Slot.ZOrder;
-		Slot.ZOrder = Base + Index++;
-		Sub->SetWidgetSlot(W, Slot);
-		UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: renormalize '%s' this=%p z=%d->%d"),
-			*W->WindowId.ToString(), W, OldZ, Slot.ZOrder);
 	}
 }
 

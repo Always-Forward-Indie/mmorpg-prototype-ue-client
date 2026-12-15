@@ -120,26 +120,28 @@ struct PROTOTYPING_API FWindowFrameRule
 	}
 
 	/**
-	 * Viewport Z bands (pure, headless-pinned): the manager owns Z-order and
-	 * assigns every window a Z inside its kind band, in stack order. Bands
-	 * never overlap, so a modal can never sink under a modeless no matter
-	 * how many times the modeless is clicked. Popups/tooltips live above.
+	 * Viewport Z order (pure, headless-pinned): every raisable window takes
+	 * part in ONE shared order, regardless of kind — stack position decides
+	 * who is on top, so any window can be raised above or sunk below any
+	 * other by click/show order. Kinds still own behavior (Esc, dim, drag,
+	 * world blocking); only Z is uniform. bAlwaysOnTop lifts a window into
+	 * the pin band above all unpinned windows (designer opt-in per window,
+	 * editor checkbox); pinned windows order among themselves by stack
+	 * position too. Tooltips live above everything (1000+).
 	 */
-	static int32 ZBandBase(EWindowKind Kind)
+	static int32 ZOrderBase()
 	{
-		switch (Kind)
-		{
-		case EWindowKind::Modal:  return 400;
-		case EWindowKind::Screen: return 400;
-		case EWindowKind::Popup:  return 700;
-		case EWindowKind::Modeless:
-		default:                  return 100;
-		}
+		return 100;
 	}
 
-	static int32 ZBandSize()
+	static int32 ZPinnedBase()
 	{
-		return 200;
+		return 500;
+	}
+
+	static int32 ZForOrderIndex(int32 OrderIndex, bool bPinned)
+	{
+		return (bPinned ? ZPinnedBase() : ZOrderBase()) + FMath::Max(OrderIndex, 0);
 	}
 
 	/**

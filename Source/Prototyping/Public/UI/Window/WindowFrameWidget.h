@@ -141,6 +141,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Dim", meta = (ClampMin = "0", ClampMax = "1"))
 	float DimOpacity = 1.0f;
 
+	/** Designer opt-in (editor checkbox): stay above all non-pinned windows.
+	 *  Pinned windows order among themselves by click/show order. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Window")
+	bool bAlwaysOnTop = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
 	FText WindowTitle;
 

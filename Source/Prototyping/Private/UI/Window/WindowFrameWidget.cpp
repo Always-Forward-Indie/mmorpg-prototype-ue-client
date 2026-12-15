@@ -3,6 +3,7 @@
 #include "Prototyping.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/GameViewportSubsystem.h"
+#include "Framework/Application/SlateApplication.h"
 #include "MyGameInstance.h"
 #include "UI/Window/WindowManager.h"
 #include "Components/Border.h"
@@ -187,6 +188,19 @@ FReply UWindowFrameWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, 
 	const bool bEffDraggable = bOverrideBehavior ? bDraggable : FWindowFrameRule::IsDraggable(WindowKind);
 	const bool bEffResizable = bOverrideBehavior ? bResizable : (WindowKind == EWindowKind::Modeless);
 	const FVector2D ScreenCursor = InMouseEvent.GetScreenSpacePosition();
+	// Press-coverage probe: WHO actually got this press (vs who the user
+	// aimed at), with the frame rect and the live viewport slot/Z.
+	if (UGameViewportSubsystem* ProbeSub = UGameViewportSubsystem::Get())
+	{
+		const bool bProbeAdded = ProbeSub->IsWidgetAdded(this);
+		const FGameViewportWidgetSlot ProbeSlot = ProbeSub->GetWidgetSlot(this);
+		const FVector2D FramePos = InGeometry.GetAbsolutePosition();
+		const FVector2D FrameSize = InGeometry.GetAbsoluteSize();
+		UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: press-hit '%s' this=%p cursor=(%.1f,%.1f) frame=(%.1f,%.1f %.0fx%.0f) slot=(%.1f,%.1f) z=%d added=%d"),
+			*WindowId.ToString(), this, ScreenCursor.X, ScreenCursor.Y,
+			FramePos.X, FramePos.Y, FrameSize.X, FrameSize.Y,
+			ProbeSlot.Offsets.Left, ProbeSlot.Offsets.Top, ProbeSlot.ZOrder, bProbeAdded ? 1 : 0);
+	}
 
 	if (bEffResizable && IsValid(ResizeHandle) && IsPressOnHandle(ResizeHandle, ScreenCursor))
 	{
@@ -288,8 +302,9 @@ FReply UWindowFrameWidget::NativeOnMouseMove(const FGeometry& InGeometry, const 
 		// which then arrives with the flags already clear and is harmless.
 		bDragging = false;
 		bResizing = false;
-		UE_LOG(LogGameplay, Display, TEXT("WindowFrame: drag abort-no-button '%s' this=%p"),
-			*WindowId.ToString(), this);
+		const bool bAnyCaptor = FSlateApplication::Get().HasAnyMouseCaptor();
+		UE_LOG(LogGameplay, Display, TEXT("WindowFrame: drag abort-no-button '%s' this=%p anycapture=%d"),
+			*WindowId.ToString(), this, bAnyCaptor ? 1 : 0);
 		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
 		{
 			return FReply::Handled().ReleaseMouseCapture();

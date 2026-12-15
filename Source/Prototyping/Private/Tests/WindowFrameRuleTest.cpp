@@ -46,14 +46,15 @@ bool FWindowFrameRuleTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("drag clamps to viewport"),
 		R::ClampDragPosition(FVector2D(1100.0f, 550.0f), FVector2D(200.0f, 100.0f),
 			FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f)).Equals(FVector2D(1200.0f, 600.0f)));
-	// Z bands: modal can never sink under modeless, popups stay on top.
-	TestTrue(TEXT("modal band above modeless"),
-		R::ZBandBase(EWindowKind::Modal) > R::ZBandBase(EWindowKind::Modeless));
-	TestTrue(TEXT("popup band topmost"),
-		R::ZBandBase(EWindowKind::Popup) > R::ZBandBase(EWindowKind::Modal));
-	TestTrue(TEXT("screen shares modal band"),
-		R::ZBandBase(EWindowKind::Screen) == R::ZBandBase(EWindowKind::Modal));
-	TestTrue(TEXT("band fits windows"), R::ZBandSize() >= 100);
+	// Unified Z: stack order decides for every kind; pinned band above normal.
+	TestTrue(TEXT("normal z grows with order"),
+		R::ZForOrderIndex(3, false) == R::ZOrderBase() + 3);
+	TestTrue(TEXT("pinned z grows with order"),
+		R::ZForOrderIndex(2, true) == R::ZPinnedBase() + 2);
+	TestTrue(TEXT("pinned band above normal band"),
+		R::ZPinnedBase() > R::ZOrderBase() + 200);
+	TestTrue(TEXT("pinned band below tooltips"),
+		R::ZForOrderIndex(200, true) < 1000);
 	// Authored spots: center and corners land where the designer expects.
 	TestTrue(TEXT("placement center"),
 		R::PlacementPosition(FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f),

@@ -36,14 +36,18 @@ frame / close / drag — it fills Top / Content / Bottom slots.
 - `Modeless`: draggable, resizable via `ResizeHandle`, toggled by its own key.
   (everything else incl. Inventory, VendorShop, Equipment, Stats, Journal)
 - `Popup`: no X button, closes on Esc / focus loss, not draggable.
-- `Screen`: centered, blocks world, not draggable/resizable.
-  (Settings)
+- `Screen`: centered, blocks world. Drag/resize off by default, opt-in per
+  window via `bOverrideBehavior` (Settings drags). (Settings)
 
 ## Z-order + placement (manager owns both)
 
-- Click raises: `BringToFront` rewrites viewport `ZOrder` inside the kind band
-  (`ZBandBase`: Modeless 100 / Modal+Screen 400 / Popup 700), stack order = visual
-  order. A modal can never sink under a modeless. New windows register on top.
+- Click raises: `BringToFront` + deferred host re-add rewrite viewport
+  `ZOrder` in ONE shared order for every kind (stack order = visual order:
+  `ZOrderBase` 100 + position, pinned `bAlwaysOnTop` windows `ZPinnedBase`
+  500 + position — designer opt-in per window, editor checkbox). Any window
+  can be raised above or sunk below any other by click/show order. Kinds
+  still own behavior only (Esc, dim, drag, world blocking), never Z.
+  New windows register on top.
 - First show places: `DefaultPlacement` (Center default, e.g. Inventory =
   BottomRight + `PlacementMargin` 100) then `FindCascadeStep` shifts down-right
   by 32px per occupied rect (`RectsOverlap`), clamped on-screen. The placement

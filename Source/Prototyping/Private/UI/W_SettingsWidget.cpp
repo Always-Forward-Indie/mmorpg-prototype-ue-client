@@ -63,8 +63,22 @@ void UW_SettingsWidget::NativeDestruct()
 
 void UW_SettingsWidget::OpenSettings(ESettingsTab Tab)
 {
+    // First show takes the authored Center spot (frame cascades past open
+    // windows); reopens keep the user's position. Screen is not draggable.
+    if (!bPositionInitialized)
+    {
+        PlaceAtDefault();
+        bPositionInitialized = true;
+    }
     SetVisibility(ESlateVisibility::Visible);
     SwitchToTab(Tab);
+    if (UMyGameInstance* DimGI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = DimGI->GetWindowManager())
+        {
+            WM->RefreshDim();
+        }
+    }
 }
 
 void UW_SettingsWidget::CloseSettings()
@@ -89,6 +103,13 @@ void UW_SettingsWidget::CloseSettings()
 
     SetVisibility(ESlateVisibility::Collapsed);
     OnSettingsWindowClosed.Broadcast();
+    if (UMyGameInstance* DimGI = Cast<UMyGameInstance>(GetGameInstance()))
+    {
+        if (UWindowManager* WM = DimGI->GetWindowManager())
+        {
+            WM->RefreshDim();
+        }
+    }
 }
 
 void UW_SettingsWidget::SwitchToTab(ESettingsTab Tab)

@@ -192,6 +192,7 @@ public:
 private:
     ESettingsTab ActiveTab = ESettingsTab::Audio;
     bool bDelegatesBound   = false;
+    bool bPositionInitialized = false;
 
     UFUNCTION() void HandleTabAudio();
     UFUNCTION() void HandleTabGraphics();

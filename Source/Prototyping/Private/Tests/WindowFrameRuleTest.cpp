@@ -46,5 +46,13 @@ bool FWindowFrameRuleTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("drag clamps to viewport"),
 		R::ClampDragPosition(FVector2D(1100.0f, 550.0f), FVector2D(200.0f, 100.0f),
 			FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f)).Equals(FVector2D(1200.0f, 600.0f)));
+	// Z bands: modal can never sink under modeless, popups stay on top.
+	TestTrue(TEXT("modal band above modeless"),
+		R::ZBandBase(EWindowKind::Modal) > R::ZBandBase(EWindowKind::Modeless));
+	TestTrue(TEXT("popup band topmost"),
+		R::ZBandBase(EWindowKind::Popup) > R::ZBandBase(EWindowKind::Modal));
+	TestTrue(TEXT("screen shares modal band"),
+		R::ZBandBase(EWindowKind::Screen) == R::ZBandBase(EWindowKind::Modal));
+	TestTrue(TEXT("band fits windows"), R::ZBandSize() >= 100);
 	return true;
 }

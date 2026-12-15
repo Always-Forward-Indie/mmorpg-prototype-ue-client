@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Utils/NetCore/WindowFrameRule.h"
 #include "WindowManager.generated.h"
 
 class UWindowFrameWidget;
@@ -50,6 +51,9 @@ private:
 
 	UPROPERTY()
 	TWeakObjectPtr<UWorld> WorldContext;
+
+	/** Rewrites viewport Z inside one kind band in stack order (last = top). */
+	void RenormalizeBandZ(EWindowKind Kind);
 
 	UFUNCTION()
 	void HandleFrameFocus(UUserWidget* Widget);

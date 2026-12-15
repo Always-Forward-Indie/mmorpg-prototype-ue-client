@@ -103,4 +103,27 @@ struct PROTOTYPING_API FWindowFrameRule
 		Pos.Y = FMath::Clamp(Pos.Y, 0.0f, FMath::Max(0.0f, ViewportSizeVP.Y - WindowSize.Y));
 		return Pos;
 	}
+
+	/**
+	 * Viewport Z bands (pure, headless-pinned): the manager owns Z-order and
+	 * assigns every window a Z inside its kind band, in stack order. Bands
+	 * never overlap, so a modal can never sink under a modeless no matter
+	 * how many times the modeless is clicked. Popups/tooltips live above.
+	 */
+	static int32 ZBandBase(EWindowKind Kind)
+	{
+		switch (Kind)
+		{
+		case EWindowKind::Modal:  return 400;
+		case EWindowKind::Screen: return 400;
+		case EWindowKind::Popup:  return 700;
+		case EWindowKind::Modeless:
+		default:                  return 100;
+		}
+	}
+
+	static int32 ZBandSize()
+	{
+		return 200;
+	}
 };

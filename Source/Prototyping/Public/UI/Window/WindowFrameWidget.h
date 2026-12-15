@@ -126,6 +126,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
 	FVector2D PlacementMargin = FVector2D::ZeroVector;
 
+	/** Opt-in fullscreen dim behind this window (default off). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Dim")
+	bool bDimBackground = false;
+
+	/** Scales the theme dim alpha for this window. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window|Dim", meta = (ClampMin = "0", ClampMax = "1"))
+	float DimOpacity = 1.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Window")
 	FText WindowTitle;
 

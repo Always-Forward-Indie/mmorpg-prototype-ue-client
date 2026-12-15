@@ -78,5 +78,12 @@ bool FWindowFrameRuleTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("cascade one shifts by step"),
 		R::CascadeApply(FVector2D(600.0f, 300.0f), 1,
 			FVector2D(1920.0f, 1080.0f), FVector2D(720.0f, 480.0f)).Equals(FVector2D(632.0f, 332.0f)));
+	// Opt-in dim: theme RGB with alpha scaled by the window opacity.
+	TestTrue(TEXT("dim full opacity keeps theme"),
+		R::ApplyDimOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.5f), 1.0f).Equals(FLinearColor(0.0f, 0.0f, 0.0f, 0.5f)));
+	TestTrue(TEXT("dim half opacity scales alpha"),
+		FMath::IsNearlyEqual(R::ApplyDimOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.5f), 0.5f).A, 0.25f));
+	TestTrue(TEXT("dim alpha clamps at one"),
+		FMath::IsNearlyEqual(R::ApplyDimOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.9f), 2.0f).A, 1.0f));
 	return true;
 }

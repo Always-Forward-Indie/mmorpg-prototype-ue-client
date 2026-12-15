@@ -7,6 +7,7 @@
 #include "WindowManager.generated.h"
 
 class UWindowFrameWidget;
+class UBorder;
 
 /**
  * Single owner of the window stack: Z-order, modal queries, Esc routing.
@@ -57,6 +58,14 @@ public:
 	void PlaceWidgetAtDefault(UUserWidget* Widget, EWindowPlacement Placement,
 		const FVector2D& Margin);
 
+	/**
+	 * Shows/hides the shared fullscreen dim behind the topmost visible
+	 * window with bDimBackground. No window opts in by default; authors
+	 * enable the flag per window (e.g. in Class Defaults).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Window")
+	void RefreshDim();
+
 	/** World-context hooks for the PreLoadMap / PostLoadMap flow. */
 	void SetWorldContext(UWorld* InWorld) { WorldContext = InWorld; }
 
@@ -68,6 +77,10 @@ private:
 	UPROPERTY()
 	TArray<UWindowFrameWidget*> WindowStack;
 
+	/** Shared fullscreen dim, shown one Z below the top dimmed window. */
+	UPROPERTY()
+	UBorder* DimLayer = nullptr;
+
 	UPROPERTY()
 	TWeakObjectPtr<UWorld> WorldContext;
 
@@ -76,6 +89,9 @@ private:
 
 	bool OverlapsVisible(const UWindowFrameWidget* Requester, const FVector2D& Pos,
 		const FVector2D& Size) const;
+
+	const UWindowFrameWidget* FindTopDimmedWindow() const;
+	void EnsureDimLayer();
 
 	UFUNCTION()
 	void HandleFrameFocus(UUserWidget* Widget);

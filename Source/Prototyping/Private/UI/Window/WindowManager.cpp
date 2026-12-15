@@ -3,6 +3,8 @@
 #include "Prototyping.h"
 #include "Blueprint/GameViewportSubsystem.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
+#include "Components/Border.h"
+#include "UI/Window/WindowTheme.h"
 
 UWindowManager::UWindowManager()
 {
@@ -17,6 +19,14 @@ void UWindowManager::BeginPlay()
 
 void UWindowManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UGameViewportSubsystem* Sub = UGameViewportSubsystem::Get())
+	{
+		if (IsValid(DimLayer))
+		{
+			Sub->RemoveWidget(DimLayer);
+		}
+	}
+	DimLayer = nullptr;
 	WindowStack.Empty();
 	Super::EndPlay(EndPlayReason);
 }
@@ -34,6 +44,7 @@ void UWindowManager::RegisterWindow(UWindowFrameWidget* Window)
 	Window->OnWindowClosed.AddDynamic(this, &UWindowManager::HandleFrameClosed);
 	// New windows open on top inside their kind band.
 	RenormalizeBandZ(Window->WindowKind);
+	RefreshDim();
 }
 
 void UWindowManager::UnregisterWindow(UWindowFrameWidget* Window)
@@ -45,6 +56,7 @@ void UWindowManager::UnregisterWindow(UWindowFrameWidget* Window)
 	Window->OnWindowFocusRequested.RemoveDynamic(this, &UWindowManager::HandleFrameFocus);
 	Window->OnWindowClosed.RemoveDynamic(this, &UWindowManager::HandleFrameClosed);
 	WindowStack.Remove(Window);
+	RefreshDim();
 }
 
 void UWindowManager::PlaceWidgetAtDefault(UUserWidget* Widget, EWindowPlacement Placement,
@@ -77,6 +89,79 @@ void UWindowManager::PlaceWidgetAtDefault(UUserWidget* Widget, EWindowPlacement 
 	Widget->SetPositionInViewport(Pos, false);
 	UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: placed '%s' at (%.1f,%.1f) step=%d"),
 		*Widget->GetName(), Pos.X, Pos.Y, Step);
+}
+
+void UWindowManager::RefreshDim()
+{
+	const UWindowFrameWidget* Top = FindTopDimmedWindow();
+	UGameViewportSubsystem* Sub = UGameViewportSubsystem::Get();
+	if (!Sub || !Top)
+	{
+		if (IsValid(DimLayer))
+		{
+			DimLayer->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		return;
+	}
+	EnsureDimLayer();
+	if (!IsValid(DimLayer))
+	{
+		return;
+	}
+	const FGameViewportWidgetSlot WinSlot = Sub->GetWidgetSlot(Top);
+	FGameViewportWidgetSlot DimSlot;
+	DimSlot.Anchors = FAnchors(0.f, 0.f, 1.f, 1.f);
+	DimSlot.Offsets = FMargin(0.f);
+	DimSlot.Alignment = FVector2D::ZeroVector;
+	DimSlot.ZOrder = WinSlot.ZOrder - 1;
+	if (Sub->IsWidgetAdded(DimLayer))
+	{
+		Sub->SetWidgetSlot(DimLayer, DimSlot);
+	}
+	else
+	{
+		Sub->AddWidget(DimLayer, DimSlot);
+	}
+	const FLinearColor BaseDim = IsValid(Top->Theme)
+		? Top->Theme->DimColor
+		: FLinearColor(0.f, 0.f, 0.f, 0.5f);
+	DimLayer->SetBrushColor(FWindowFrameRule::ApplyDimOpacity(BaseDim, Top->DimOpacity));
+	DimLayer->SetVisibility(ESlateVisibility::Visible);
+	UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: dim on behind '%s' z=%d"),
+		*Top->WindowId.ToString(), DimSlot.ZOrder);
+}
+
+const UWindowFrameWidget* UWindowManager::FindTopDimmedWindow() const
+{
+	for (int32 i = WindowStack.Num() - 1; i >= 0; --i)
+	{
+		const UWindowFrameWidget* W = WindowStack[i];
+		if (IsValid(W) && W->bDimBackground && W->IsVisible())
+		{
+			return W;
+		}
+	}
+	return nullptr;
+}
+
+void UWindowManager::EnsureDimLayer()
+{
+	if (IsValid(DimLayer))
+	{
+		return;
+	}
+	const UWindowFrameWidget* Top = FindTopDimmedWindow();
+	UWorld* World = IsValid(Top) ? Top->GetWorld() : nullptr;
+	UGameInstance* GI = World ? World->GetGameInstance() : nullptr;
+	if (!GI)
+	{
+		return;
+	}
+	DimLayer = NewObject<UBorder>(GI, UBorder::StaticClass());
+	if (IsValid(DimLayer))
+	{
+		DimLayer->SetVisibility(ESlateVisibility::Collapsed);
+	}
 }
 
 int32 UWindowManager::FindCascadeStep(UWindowFrameWidget* Requester, const FVector2D& BasePos,
@@ -134,6 +219,7 @@ void UWindowManager::BringToFront(UWindowFrameWidget* Window)
 	// for the real viewport Z-order: rewrite Zs in stack order so the
 	// clicked window renders above the rest of its kind band.
 	RenormalizeBandZ(Window->WindowKind);
+	RefreshDim();
 	UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: front '%s' depth=%d"),
 		*Window->WindowId.ToString(), WindowStack.Num());
 }
@@ -218,4 +304,5 @@ void UWindowManager::HandleFrameClosed(UUserWidget* Widget)
 	{
 		UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: top window closed"));
 	}
+	RefreshDim();
 }

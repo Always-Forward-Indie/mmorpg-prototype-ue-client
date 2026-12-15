@@ -31,12 +31,12 @@ frame / close / drag — it fills Top / Content / Bottom slots.
 
 ## Behavior by kind (from `FWindowFrameRule`)
 
-- `Modal`: dim, blocks world, Esc closes, draggable, fixed size.
+- `Modal`: blocks world, Esc closes, draggable, fixed size.
   (Dialogue, Trade, HarvestLoot, MessageBox)
-- `Modeless`: no dim, draggable, resizable via `ResizeHandle`, toggled by its own key.
+- `Modeless`: draggable, resizable via `ResizeHandle`, toggled by its own key.
   (everything else incl. Inventory, VendorShop, Equipment, Stats, Journal)
 - `Popup`: no X button, closes on Esc / focus loss, not draggable.
-- `Screen`: centered, blocks world, dim 0.7, not draggable/resizable.
+- `Screen`: centered, blocks world, not draggable/resizable.
   (Settings)
 
 ## Z-order + placement (manager owns both)
@@ -49,6 +49,10 @@ frame / close / drag — it fills Top / Content / Bottom slots.
   by 32px per occupied rect (`RectsOverlap`), clamped on-screen. User drags
   afterwards are never overridden. No per-window position math — call
   `PlaceAtDefault()` once (construct or first show).
+- Dim is opt-in: `bDimBackground` (default off) + `DimOpacity` multiply the
+  theme `DimColor` alpha (`ApplyDimOpacity`). The manager owns one shared
+  fullscreen dim shown one Z below the topmost flagged window (`RefreshDim`
+  on focus/close/register/show/hide). Enable per window in Class Defaults.
 
 ## Editor setup (manual, once — style in 1 place)
 

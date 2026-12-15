@@ -200,4 +200,15 @@ struct PROTOTYPING_API FWindowFrameRule
 		return PosA.X < PosB.X + SizeB.X && PosB.X < PosA.X + SizeA.X
 			&& PosA.Y < PosB.Y + SizeB.Y && PosB.Y < PosA.Y + SizeA.Y;
 	}
+
+	/**
+	 * Dim final color (pure, headless-pinned): theme RGB with alpha scaled
+	 * by the per-window opacity. Dim is opt-in per window (bDimBackground).
+	 */
+	static FLinearColor ApplyDimOpacity(const FLinearColor& ThemeDim, float Opacity)
+	{
+		FLinearColor Out = ThemeDim;
+		Out.A = FMath::Clamp(ThemeDim.A * Opacity, 0.0f, 1.0f);
+		return Out;
+	}
 };

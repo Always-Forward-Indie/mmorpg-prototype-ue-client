@@ -15,6 +15,7 @@
 #include "Components/Border.h"
 #include "InputMappingContext.h"
 #include "MyGameInstance.h"
+#include "UI/Window/WindowManager.h"
 #include "Audio/AudioManager.h"
 
 void UKeybindWidget::NativeConstruct()
@@ -40,9 +41,13 @@ void UKeybindWidget::NativeConstruct()
 			BuildLayout(); // wires its own reset/close buttons
 			if (bManageViewportPlacement)
 			{
-				SetAnchorsInViewport(FAnchors(0.5f, 0.5f));
-				SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
-				SetPositionInViewport(WindowPosition, false);
+				if (UMyGameInstance* MGI = Cast<UMyGameInstance>(GetGameInstance()))
+				{
+					if (UWindowManager* WM = MGI->GetWindowManager())
+					{
+						WM->PlaceWidgetAtDefault(this, EWindowPlacement::Center, FVector2D::ZeroVector);
+					}
+				}
 				SetVisibility(ESlateVisibility::Collapsed);
 			}
 		}

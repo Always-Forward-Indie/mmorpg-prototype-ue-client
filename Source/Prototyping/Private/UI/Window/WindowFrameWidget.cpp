@@ -34,36 +34,18 @@ void UWindowFrameWidget::SetTheme(UWindowTheme* InTheme)
 
 void UWindowFrameWidget::PlaceAtDefault()
 {
-	SetAnchorsInViewport(FAnchors(0.f, 0.f, 0.f, 0.f));
-	SetAlignmentInViewport(FVector2D::ZeroVector);
-	APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-	if (!PC)
-	{
-		return;
-	}
-	int32 W = 0, H = 0;
-	PC->GetViewportSize(W, H);
-	const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
-	const FVector2D VPSize = FVector2D(W, H) / Scale;
-	ForceLayoutPrepass();
-	FVector2D Size = GetDesiredSize();
-	if (Size.IsZero())
-	{
-		Size = ResolveDefaultSize();
-	}
-	const FVector2D BasePos = FWindowFrameRule::PlacementPosition(VPSize, Size, DefaultPlacement, PlacementMargin);
-	int32 Step = 0;
+	// Single implementation lives in the manager (shared with standalone
+	// panels like keybinds); the frame only supplies authored placement.
 	if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
 	{
 		if (UWindowManager* WM = GI->GetWindowManager())
 		{
-			Step = WM->FindCascadeStep(this, BasePos, Size, VPSize);
+			WM->PlaceWidgetAtDefault(this, DefaultPlacement, PlacementMargin);
+			return;
 		}
 	}
-	const FVector2D Pos = FWindowFrameRule::CascadeApply(BasePos, Step, VPSize, Size);
-	SetPositionInViewport(Pos, false);
-	UE_LOG(LogGameplay, Verbose, TEXT("WindowFrame: placed '%s' at (%.1f,%.1f) step=%d"),
-		*WindowId.ToString(), Pos.X, Pos.Y, Step);
+	SetAnchorsInViewport(FAnchors(0.f, 0.f, 0.f, 0.f));
+	SetAlignmentInViewport(FVector2D::ZeroVector);
 }
 
 void UWindowFrameWidget::CloseWindow()

@@ -47,6 +47,38 @@ void UWindowManager::UnregisterWindow(UWindowFrameWidget* Window)
 	WindowStack.Remove(Window);
 }
 
+void UWindowManager::PlaceWidgetAtDefault(UUserWidget* Widget, EWindowPlacement Placement,
+	const FVector2D& Margin)
+{
+	if (!IsValid(Widget) || !IsValid(Widget->GetWorld()))
+	{
+		return;
+	}
+	Widget->SetAnchorsInViewport(FAnchors(0.f, 0.f, 0.f, 0.f));
+	Widget->SetAlignmentInViewport(FVector2D::ZeroVector);
+	APlayerController* PC = Widget->GetWorld()->GetFirstPlayerController();
+	if (!PC)
+	{
+		return;
+	}
+	int32 W = 0, H = 0;
+	PC->GetViewportSize(W, H);
+	const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(Widget), 0.01f);
+	const FVector2D VPSize = FVector2D(W, H) / Scale;
+	Widget->ForceLayoutPrepass();
+	FVector2D Size = Widget->GetDesiredSize();
+	if (Size.IsZero())
+	{
+		Size = FWindowFrameRule::DefaultSizeFor(EWindowSizePreset::Medium);
+	}
+	const FVector2D BasePos = FWindowFrameRule::PlacementPosition(VPSize, Size, Placement, Margin);
+	const int32 Step = FindCascadeStep(Cast<UWindowFrameWidget>(Widget), BasePos, Size, VPSize);
+	const FVector2D Pos = FWindowFrameRule::CascadeApply(BasePos, Step, VPSize, Size);
+	Widget->SetPositionInViewport(Pos, false);
+	UE_LOG(LogGameplay, Verbose, TEXT("WindowManager: placed '%s' at (%.1f,%.1f) step=%d"),
+		*Widget->GetName(), Pos.X, Pos.Y, Step);
+}
+
 int32 UWindowManager::FindCascadeStep(UWindowFrameWidget* Requester, const FVector2D& BasePos,
 	const FVector2D& Size, const FVector2D& ViewportSizeVP)
 {

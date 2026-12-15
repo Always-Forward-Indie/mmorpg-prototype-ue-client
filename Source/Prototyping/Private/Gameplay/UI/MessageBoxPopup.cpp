@@ -19,23 +19,8 @@ void UMessageBoxPopup::NativeConstruct()
     WindowKind = EWindowKind::Modal;
     Super::NativeConstruct();
 
-    // Получаем размеры экрана (в пикселях)
-    FVector2D ViewportSize(0.f, 0.f);
-    if (GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->GetViewportSize(ViewportSize);
-    }
-
-    // Центр экрана
-    FVector2D ScreenCenter(ViewportSize.X * 0.5f, ViewportSize.Y * 0.5f);
-
-
-    //SetAlignmentInViewport(FVector2D(0.f, 0.f));
-    //Смещаем для центрирования виджета
-    SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
-
-    // Добавили виджет на экран, сразу ставим позицию
-    SetPositionInViewport(ScreenCenter, true);
+    // Authored spot + cascade (frame owns anchors/alignment/position).
+    PlaceAtDefault();
 
     if (UMyGameInstance* GI = Cast<UMyGameInstance>(GetGameInstance()))
     {

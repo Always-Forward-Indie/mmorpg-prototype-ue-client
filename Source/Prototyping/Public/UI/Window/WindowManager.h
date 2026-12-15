@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Blueprint/UserWidget.h"
 #include "Utils/NetCore/WindowFrameRule.h"
 #include "WindowManager.generated.h"
 
@@ -45,6 +46,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Window")
 	int32 FindCascadeStep(UWindowFrameWidget* Requester, const FVector2D& BasePos,
 		const FVector2D& Size, const FVector2D& ViewportSizeVP);
+
+	/**
+	 * Single first-show placement implementation for every window, framed or
+	 * not: canonical slot, authored spot, cascade on overlap. Frame windows
+	 * call it via PlaceAtDefault; standalone panels (keybinds) call it
+	 * directly so no one re-implements positioning math.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Window")
+	void PlaceWidgetAtDefault(UUserWidget* Widget, EWindowPlacement Placement,
+		const FVector2D& Margin);
 
 	/** World-context hooks for the PreLoadMap / PostLoadMap flow. */
 	void SetWorldContext(UWorld* InWorld) { WorldContext = InWorld; }

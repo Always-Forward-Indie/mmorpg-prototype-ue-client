@@ -163,11 +163,18 @@ FReply UWindowFrameWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, 
 	{
 		const float Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), 0.01f);
 		const FVector2D CursorVP = ScreenCursor / Scale;
-		// Anchor to the live on-screen position, never to a stale tracker:
-		// without this the first drag jumps (tracker starts at 0,0 while the
-		// BP canvas/anchors may have placed the window elsewhere).
-		const FVector2D TopLeftVP = GetCachedGeometry().GetAbsolutePosition() / Scale;
-		DragOffset = CursorVP - TopLeftVP;
+		// Live event geometry, never the tick cache: GetCachedGeometry()
+		// lags one frame after layout invalidation (show/resize/theme),
+		// and that stale delta was the drag-start jump.
+		const FVector2D TopLeftVP = InGeometry.GetAbsolutePosition() / Scale;
+		DragOffset = FWindowFrameRule::ComputeDragOffset(CursorVP, TopLeftVP);
+		// Canonicalize slot space so SetPositionInViewport round-trips:
+		// the engine resets anchors to (0,0) but keeps alignment, so a
+		// centered alignment would reinterpret Pos and jump. Re-assert the
+		// same visual spot in (0,0)/(0,0) space before capturing.
+		SetAnchorsInViewport(FAnchors(0.f, 0.f, 0.f, 0.f));
+		SetAlignmentInViewport(FVector2D::ZeroVector);
+		SetPositionInViewport(TopLeftVP, false);
 		CurrentViewportPosition = TopLeftVP;
 		bDragging = true;
 		if (TSharedPtr<SWidget> Slate = GetCachedWidget())
@@ -231,9 +238,8 @@ void UWindowFrameWidget::UpdateDragPosition(const FVector2D& ScreenCursorPos)
 	{
 		Size = ResolveDefaultSize();
 	}
-	FVector2D Pos = ScreenCursorPos / Scale - DragOffset;
-	Pos.X = FMath::Clamp(Pos.X, 0.0f, FMath::Max(0.0f, VP.X - Size.X));
-	Pos.Y = FMath::Clamp(Pos.Y, 0.0f, FMath::Max(0.0f, VP.Y - Size.Y));
+	const FVector2D CursorVP = ScreenCursorPos / Scale;
+	const FVector2D Pos = FWindowFrameRule::ClampDragPosition(CursorVP, DragOffset, VP, Size);
 	CurrentViewportPosition = Pos;
 	SetPositionInViewport(Pos, false);
 }

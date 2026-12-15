@@ -82,4 +82,24 @@ struct PROTOTYPING_API FWindowFrameRule
 		default:                  return 0.0f;
 		}
 	}
+
+	/**
+	 * Drag math (pure, headless-pinned): offset between cursor and window
+	 * top-left in viewport units, then re-applied with viewport clamping.
+	 * Producers must call these (never re-implement) so the no-jump
+	 * contract is covered by MMO.UI.WindowFrame.
+	 */
+	static FVector2D ComputeDragOffset(const FVector2D& CursorVP, const FVector2D& TopLeftVP)
+	{
+		return CursorVP - TopLeftVP;
+	}
+
+	static FVector2D ClampDragPosition(const FVector2D& CursorVP, const FVector2D& DragOffset,
+		const FVector2D& ViewportSizeVP, const FVector2D& WindowSize)
+	{
+		FVector2D Pos = CursorVP - DragOffset;
+		Pos.X = FMath::Clamp(Pos.X, 0.0f, FMath::Max(0.0f, ViewportSizeVP.X - WindowSize.X));
+		Pos.Y = FMath::Clamp(Pos.Y, 0.0f, FMath::Max(0.0f, ViewportSizeVP.Y - WindowSize.Y));
+		return Pos;
+	}
 };
